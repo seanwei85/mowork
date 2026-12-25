@@ -41,7 +41,7 @@
 ### 3.2 Tag 约定
 
 ```
-phase0-passed  phase1-passed  ...  phase8-passed   # 每阶段验收通过
+phase0-passed  phase1-passed  ...  phase9-passed   # 每阶段验收通过（Phase 0–9 共 10 个）
 ```
 
 > tag 只在**验收表签字**后才打。没签字的阶段一律不打 tag。
