@@ -36,6 +36,7 @@ Phase8_验收表_YYYYMMDD.md
 | Phase 3 | Phase3_验收表_*.md | ⬜ 未开始 |
 | Phase 4 | Phase4_验收表_*.md | ⬜ 未开始 |
 | Phase 5 | Phase5_验收表_*.md | ⬜ 未开始 |
-| Phase 6 | Phase6_验收表_*.md | ⬜ 未开始 |
-| Phase 7 | Phase7_验收表_*.md | ⬜ 未开始 |
-| Phase 8 | Phase8_验收表_*.md | ⬜ 未开始 |
+| Phase 6 | Phase6_验收表_*.md | ⬜ 未开始（报表 + 小结 + 广播） |
+| Phase 7 | Phase7_验收表_*.md | ⬜ 未开始（DCIM 告警卡 · 占位） |
+| Phase 8 | Phase8_验收表_*.md | ⬜ 未开始（**DCIM 异常接入 · 调至最后**） |
+| Phase 9 | Phase9_验收表_*.md | ⬜ 未开始（联调 + 测试 + 上线） |
