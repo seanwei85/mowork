@@ -1,0 +1,42 @@
+# ===== 依赖与构建 =====
+node_modules/
+dist/
+build/
+target/
+*.class
+*.jar
+
+# ===== 日志与临时文件 =====
+*.log
+logs/
+*.tmp
+_c.js
+*.bak
+*.orig
+
+# ===== 系统与 IDE =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# ===== 密钥与本地配置（绝对不入库）=====
+*.env
+.env
+.env.local
+application-local.yml
+*.pem
+*.key
+*.p12
+*.jks
+deploy/secrets/
+
+# ===== 运行数据 =====
+data/
+backup/
+*.sqlite
+*.db
+# ===== 工具与记忆（WorkBuddy 本地工作数据，不入库）=====
+.workbuddy/

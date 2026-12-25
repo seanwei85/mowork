@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据中心运维综合管理平台 · 交互原型</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f4f5f7;--card:#fff;--bd:#e4e6eb;--tx:#1f2329;--mu:#6b7280;
+--ac:#1668dc;--ac2:#e8f1ff;
+--rd:#d93f3f;--rd2:#fdecec;--am:#d48806;--am2:#fdf6e3;--gr:#1a9e5c;--gr2:#e8f7ef;
+--sd:#1d2129;--sd2:#272d38;--sd3:#323945;
+}
+body{font:13px/1.55 "Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg)}
+.app{display:flex;min-height:100vh}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:212px;background:var(--sd);color:#c9cdd4;display:flex;flex-direction:column;flex:none;position:sticky;top:0;height:100vh}
+.logo{padding:16px;border-bottom:1px solid var(--sd3)}
+.logo b{color:#fff;font-size:13.5px;display:block;line-height:1.4}
+.logo span{font-size:11px;color:#767f8d}
+nav{padding:8px 0;flex:1;overflow:auto}
+.nav-g{padding:13px 16px 5px;font-size:10.5px;color:#5d6470;letter-spacing:.5px}
+.nav-i{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:13px;border-left:3px solid transparent;user-select:none}
+.nav-i:hover{background:var(--sd2);color:#fff}
+.nav-i.on{background:var(--sd2);color:#fff;border-left-color:var(--ac)}
+.ic{width:13px;height:13px;flex:none;border:1.4px solid currentColor;border-radius:2px;opacity:.65}
+.nav-i.on .ic{opacity:1;background:var(--ac);border-color:var(--ac)}
+.side-f{padding:10px 16px;border-top:1px solid var(--sd3);font-size:11px;color:#767f8d;line-height:1.7}
+
+/* ---------- main ---------- */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:0 20px;height:52px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20}
+header h1{font-size:14.5px;font-weight:600;flex:none}
+.hsub{font-size:11.5px;color:var(--mu);border-left:1px solid var(--bd);padding-left:14px}
+.grow{flex:1}
+.roleselect{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx);cursor:pointer}
+.uinfo{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.ava{width:28px;height:28px;border-radius:50%;background:var(--ac2);color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px}
+.uinfo small{display:block;font-size:10.5px;color:var(--mu)}
+
+.wrap{padding:18px 20px 40px;max-width:1560px;width:100%}
+.view{display:none}
+.view.on{display:block}
+
+/* ---------- kpi ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:13px 15px;cursor:pointer;transition:.15s}
+.kpi:hover{border-color:#c3cad6;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.kpi .lb{font-size:11.5px;color:var(--mu);margin-bottom:6px}
+.kpi .vl{font-size:23px;font-weight:600;letter-spacing:-.5px;line-height:1.2}
+.kpi .ft{font-size:11px;color:var(--mu);margin-top:5px}
+.kpi.warn .vl{color:var(--am)}
+.kpi.bad .vl{color:var(--rd)}
+.kpi.good .vl{color:var(--gr)}
+
+/* ---------- card ---------- */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;margin-bottom:16px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid var(--bd)}
+.ch h2{font-size:13px;font-weight:600}
+.ch .tagm{font-size:11px;color:var(--mu);font-weight:400}
+.ch .lnk{margin-left:auto;font-size:11.5px;color:var(--ac);cursor:pointer}
+.cb{padding:0}
+.cb.p15{padding:15px}
+
+.grid2{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:1180px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:500;color:var(--mu);font-size:11.5px;padding:8px 12px;background:#fafbfc;border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f0f1f3;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f8fafd}
+.tid{font-family:Consolas,monospace;font-size:11.5px;color:var(--mu);white-space:nowrap}
+.tt{font-weight:500;color:var(--tx)}
+.tm{font-size:11px;color:var(--mu);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.tm i{font-style:normal;color:#9aa1ac}
+
+.bd{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;white-space:nowrap;line-height:1.6}
+.b-rd{background:var(--rd2);color:var(--rd)}
+.b-am{background:var(--am2);color:var(--am)}
+.b-gr{background:var(--gr2);color:var(--gr)}
+.b-ac{background:var(--ac2);color:var(--ac)}
+.b-gy{background:#f0f1f3;color:#6b7280}
+
+.due-late{color:var(--rd);font-weight:600}
+.due-soon{color:var(--am);font-weight:600}
+
+/* ---------- phone ---------- */
+.phone{background:var(--card);border:1px solid var(--bd);border-radius:6px;overflow:hidden}
+.phone .ph-h{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.phone .ph-h b{font-size:12.5px;font-weight:600}
+.phone .ph-h span{font-size:11px;color:var(--mu);margin-left:auto}
+.dd{background:#f7f8fa;padding:12px;min-height:340px}
+.ddbar{background:#0089ff;color:#fff;font-size:11px;padding:6px 10px;border-radius:5px 5px 0 0;display:flex;gap:6px;align-items:center}
+.ddbody{background:#fff;border-radius:0 0 5px 5px;overflow:hidden}
+.ddtab{display:flex;font-size:10.5px;color:var(--mu);border-bottom:1px solid #eef0f2}
+.ddtab div{flex:1;text-align:center;padding:6px 0}
+.ddtab div.on{color:#0089ff;font-weight:600;box-shadow:inset 0 -2px 0 #0089ff}
+.dditem{padding:9px 11px;border-bottom:1px solid #f2f3f5}
+.dditem:last-child{border-bottom:none}
+.dditem .t{font-size:11.5px;font-weight:500;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dditem .m{font-size:10.5px;color:#9aa1ac;margin-top:3px;display:flex;gap:6px}
+.dditem .src{color:#0089ff}
+.ddsched{padding:9px 11px;border-bottom:1px solid #f2f3f5;display:flex;gap:9px}
+.ddsched .tm2{font-size:10.5px;color:#0089ff;font-weight:600;flex:none;width:44px;line-height:1.4}
+.ddsched .t2{font-size:11.5px;line-height:1.45}
+.ddsched .p2{font-size:10.5px;color:#9aa1ac;margin-top:2px}
+
+/* ---------- chain ---------- */
+.chain{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;padding:14px 15px;background:#fafbfc;border-radius:5px;border:1px dashed #dfe3e8}
+.chain-n{background:#fff;border:1px solid var(--bd);border-radius:5px;padding:8px 11px;min-width:96px}
+.chain-n .k{font-size:10.5px;color:var(--mu);margin-bottom:2px}
+.chain-n .v{font-size:12px;font-weight:500}
+.chain-a{align-self:center;color:#b8bfc9;font-size:14px;flex:none}
+
+/* ---------- timeline ---------- */
+.tl{padding:4px 15px 16px}
+.tl-i{display:flex;gap:11px;padding:11px 0 3px;position:relative}
+.tl-i:not(:last-child)::before{content:"";position:absolute;left:5px;top:26px;bottom:-11px;width:1px;background:#e4e6eb}
+.tl-d{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #c3cad6;flex:none;margin-top:4px;z-index:1}
+.tl-i.hl .tl-d{border-color:var(--ac);background:var(--ac)}
+.tl-b{flex:1;min-width:0}
+.tl-h{font-size:12px;font-weight:500;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tl-h small{font-weight:400;color:var(--mu);font-size:10.5px}
+.tl-n{font-size:11.5px;color:var(--mu);margin-top:3px;line-height:1.6}
+.tl-n b{color:var(--tx);font-weight:500}
+
+/* ---------- drawer ---------- */
+.drawer{position:fixed;top:0;right:0;width:560px;max-width:94vw;height:100vh;background:#fff;border-left:1px solid var(--bd);z-index:60;display:flex;flex-direction:column;transform:translateX(101%);transition:transform .22s ease}
+.drawer.on{transform:translateX(0);box-shadow:-6px 0 24px rgba(0,0,0,.12)}
+.dh{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;align-items:flex-start;gap:12px}
+.dh h3{font-size:14px;font-weight:600;line-height:1.45}
+.dh .x{margin-left:auto;cursor:pointer;color:var(--mu);font-size:17px;line-height:1;padding:2px 4px}
+.dh .x:hover{color:var(--tx)}
+.db{flex:1;overflow:auto;padding:0 0 20px}
+.dsec{padding:15px 18px;border-bottom:1px solid #f0f1f3}
+.dsec h4{font-size:11.5px;color:var(--mu);font-weight:500;margin-bottom:10px;letter-spacing:.3px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:11px 18px}
+.kv>div .k{font-size:11px;color:var(--mu)}
+.kv>div .v{font-size:12.5px;margin-top:1px}
+.df{padding:12px 18px;border-top:1px solid var(--bd);display:flex;gap:9px;background:#fafbfc}
+button{font:inherit;font-size:12.5px;padding:7px 14px;border-radius:4px;border:1px solid var(--bd);background:#fff;color:var(--tx);cursor:pointer}
+button:hover{border-color:#c3cad6;background:#fafbfc}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.pri:hover{background:#0f5cc0;border-color:#0f5cc0}
+button.done{background:var(--gr);border-color:var(--gr);color:#fff}
+button.done:hover{background:#15804a}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- gantt ---------- */
+.gt{padding:15px 15px 6px;overflow-x:auto}
+.gt-w{min-width:720px}
+.gt-hd{display:flex;border-bottom:1px solid var(--bd);padding-bottom:6px;margin-bottom:4px}
+.gt-lb{width:230px;flex:none;font-size:11px;color:var(--mu)}
+.gt-months{flex:1;display:flex;font-size:11px;color:var(--mu)}
+.gt-months div{flex:1;text-align:center;border-left:1px solid #f0f1f3}
+.gt-row{display:flex;align-items:center;height:34px;border-bottom:1px solid #f7f8f9}
+.gt-row:last-child{border-bottom:none}
+.gt-name{width:230px;flex:none;font-size:12px;padding-right:10px}
+.gt-name small{display:block;font-size:10.5px;color:var(--mu);line-height:1.35}
+.gt-track{flex:1;position:relative;height:100%}
+.gt-grid{position:absolute;inset:0;display:flex}
+.gt-grid div{flex:1;border-left:1px solid #f7f8f9}
+.gt-bar{position:absolute;top:8px;height:15px;border-radius:3px;display:flex;align-items:center;padding:0 6px;font-size:10.5px;color:#fff;white-space:nowrap;overflow:hidden}
+.gt-bar.p1{background:#5b8ff9}
+.gt-bar.p2{background:#5ad8a6}
+.gt-bar.p3{background:#f6bd16}
+.gt-bar.p4{background:#945fb9}
+.gt-ms{position:absolute;top:6px;width:9px;height:9px;background:var(--rd);transform:rotate(45deg);border-radius:1px}
+
+.lg{display:flex;gap:14px;padding:0 15px 14px;font-size:11px;color:var(--mu);flex-wrap:wrap}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+
+/* ---------- alarms ---------- */
+.al{padding:11px 15px;border-bottom:1px solid #f4f5f7;display:flex;gap:11px;align-items:flex-start}
+.al:last-child{border-bottom:none}
+.al.sev1{border-left:3px solid var(--rd)}
+.al.sev2{border-left:3px solid var(--am)}
+.al.sev3{border-left:3px solid #9aa1ac}
+.al-b{flex:1;min-width:0}
+.al-t{font-size:12.5px;font-weight:500;line-height:1.45}
+.al-m{font-size:11px;color:var(--mu);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.al-m span{white-space:nowrap}
+.al-r{flex:none;align-self:center}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:40px;transform:translate(-50%,20px);background:#1f2329;color:#fff;font-size:12.5px;padding:10px 18px;border-radius:5px;z-index:99;opacity:0;transition:.25s;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast .dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex:none}
+
+.note{font-size:11.5px;color:var(--mu);line-height:1.75;background:#fafbfc;border:1px solid var(--bd);border-radius:5px;padding:11px 14px}
+.note b{color:var(--tx);font-weight:500}
+.mt12{margin-top:12px}
+.filters{display:flex;gap:7px;padding:10px 15px;border-bottom:1px solid #f4f5f7;flex-wrap:wrap;align-items:center}
+.chip{font-size:11.5px;padding:4px 11px;border:1px solid var(--bd);border-radius:13px;cursor:pointer;color:var(--mu);user-select:none;background:#fff}
+.chip:hover{border-color:#c3cad6;color:var(--tx)}
+.chip.on{background:var(--ac2);border-color:#b6d4fe;color:var(--ac);font-weight:500}
+.filters .sp{margin-left:auto;font-size:11.5px;color:var(--mu)}
+code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background:#f2f4f7;color:#c7254e;padding:1px 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="logo">
+    <b>数据中心运维综合管理平台</b>
+    <span>DC Ops Platform · 交互原型</span>
+  </div>
+  <nav id="nav">
+    <div class="nav-g">工作</div>
+    <div class="nav-i on" data-v="dash"><span class="ic"></span>工作台</div>
+    <div class="nav-i" data-v="todo"><span class="ic"></span>我的待办<span style="margin-left:auto;font-size:10.5px;color:#767f8d" id="navTodo">0</span></div>
+    <div class="nav-i" data-v="wo"><span class="ic"></span>工单中心</div>
+    <div class="nav-i" data-v="meet"><span class="ic"></span>会议日程</div>
+    <div class="nav-g">项目</div>
+    <div class="nav-i" data-v="proj"><span class="ic"></span>在建项目</div>
+    <div class="nav-i" data-v="issue"><span class="ic"></span>问题与销项</div>
+    <div class="nav-g">监控</div>
+    <div class="nav-i" data-v="alarm"><span class="ic"></span>DCIM 异常接入</div>
+    <div class="nav-g">系统设置</div>
+    <div class="nav-i" data-v="dd" style="padding-left:28px;font-size:12.5px;color:#9aa3b0"><span class="ic" style="width:11px;height:11px;opacity:.5"></span>集成日志<span style="margin-left:auto;font-size:10px;color:#767f8d" id="navDD">0</span></div>
+  </nav>
+  <div class="side-f">
+    共济 DCIM · 已连接<br>
+    单向同步 · 5 分钟/次
+  </div>
+</aside>
+
+<main>
+  <header>
+    <h1 id="viewTitle">工作台</h1>
+    <div class="hsub">原型演示 · 数据为模拟</div>
+    <div class="grow"></div>
+    <div class="roleselect">
+      <span>当前角色</span>
+      <select id="roleSel">
+        <option value="owner">甲方运维主管（可见全部）</option>
+        <option value="vendor">代维工程师（仅 A 栋）</option>
+        <option value="warranty">质保工程师（仅质保期内）</option>
+      </select>
+    </div>
+    <div class="uinfo">
+      <div class="ava" id="ava">张</div>
+      <div>
+        <span id="uname">张明</span>
+        <small id="utitle">甲方运维主管</small>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+  <!-- ============ 工作台 ============ -->
+  <section class="view on" id="v-dash">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="ch">
+            <h2>我的待办</h2>
+            <span class="tagm" id="todoSub">按截止时间排序</span>
+            <span class="lnk" onclick="go('todo')">全部 →</span>
+          </div>
+          <div class="cb"><table><tbody id="dashTodo"></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h2>DCIM 异常接入</h2><span class="tagm">共济 DCIM · 自动同步</span><span class="lnk" onclick="go('alarm')">全部 →</span></div>
+          <div class="cb" id="dashAlarm"></div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h2>在建项目进度</h2><span class="tagm">新建 / 改造</span><span class="lnk" onclick="go('proj')">甘特视图 →</span></div>
+          <div class="cb" id="dashProj"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="phone">
+          <div class="ph-h"><b>钉钉端效果</b><span>实时同步</span></div>
+          <div class="dd">
+            <div class="ddbar"><span style="width:6px;height:6px;border-radius:50%;background:#fff;opacity:.9"></span>数据中心运维平台</div>
+            <div class="ddbody">
+              <div class="ddtab"><div class="on">待办</div><div>日程</div><div>消息</div></div>
+              <div id="phoneBody"></div>
+            </div>
+          </div>
+        </div>
+        <div class="note mt12">
+          <b>说明：</b>平台内产生的待办与会议，通过钉钉接口推送到各人钉钉。在任一端处理后，状态双向回写。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 我的待办 ============ -->
+  <section class="view" id="v-todo">
+    <div class="card">
+      <div class="ch"><h2>我的待办</h2><span class="tagm" id="todoSub2"></span></div>
+      <div class="filters" id="todoFilters">
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="逾期">逾期</div>
+        <div class="chip" data-f="今日">今日到期</div>
+        <div class="chip" data-f="已推送">已推钉钉</div>
+        <div class="sp" id="todoCount"></div>
+      </div>
+      <div class="cb"><table>
+        <thead><tr><th style="width:120px">编号</th><th>事项</th><th style="width:96px">类型</th><th style="width:78px">优先级</th><th style="width:96px">截止</th><th style="width:88px">状态</th><th style="width:82px">钉钉</th></tr></thead>
+        <tbody id="todoTbody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============ 工单中心 ============ -->
+  <section class="view" id="v-wo">
+    <div class="card">
+      <div class="ch"><h2>工单中心</h2><span class="tagm">派单 · 处理 · 验收 · 闭环</span></div>
+      <div class="filters" id="woFilters">
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="在办">在办</div>
+        <div class="chip" data-f="待验收">待验收</div>
+        <div class="chip" data-f="已闭环">已闭环</div>
+        <div class="sp"></div>
+        <button class="pri" onclick="toast('已打开新建工单表单（原型示意）')">+ 新建工单</button>
+      </div>
+      <div class="cb"><table>
+        <thead><tr><th style="width:120px">工单号</th><th>事项</th><th style="width:110px">所属机房</th><th style="width:92px">责任人</th><th style="width:88px">截止</th><th style="width:80px">状态</th></tr></thead>
+        <tbody id="woTbody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============ 会议日程 ============ -->
+  <section class="view" id="v-meet">
+    <div class="note" style="margin-bottom:16px">
+      <b>本页定位：</b>会议与日程的统一入口。会议在平台内建立后自动写入参与人的钉钉日程（<code>calendarId=primary</code>，用 <code>x-client-token</code> 幂等去重，1 天内同 token 视为同一次请求）；会议产生的决议可一键转为待办，进入与工单、问题同一条事项链路。
+    </div>
+
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      <div class="kpi"><div class="lb">本周会议</div><div class="vl">4</div><div class="ft">累计参与 39 人次</div></div>
+      <div class="kpi good"><div class="lb">已同步钉钉</div><div class="vl">3</div><div class="ft">参与人日历已生成</div></div>
+      <div class="kpi warn"><div class="lb">待同步</div><div class="vl">1</div><div class="ft">参与人变更未刷新</div></div>
+      <div class="kpi"><div class="lb">会议转待办</div><div class="vl">6</div><div class="ft">近 30 天由会议产生</div></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><h2>会议日程</h2><span class="tagm">含历史会议</span>
+        <div class="sp"></div>
+        <button class="pri" onclick="toast('已打开新建会议表单（原型示意），保存后写入参与人钉钉日程')">+ 新建会议</button>
+      </div>
+      <div class="filters" id="meetFilters">
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="本周">本周</div>
+        <div class="chip" data-f="已同步">已同步</div>
+        <div class="chip" data-f="待同步">待同步</div>
+        <div class="chip" data-f="已结束">已结束</div>
+        <div class="sp" id="meetCount"></div>
+      </div>
+      <div class="cb"><table>
+        <thead><tr><th style="width:88px">时间</th><th>会议主题</th><th style="width:78px">主持人</th><th style="width:70px">参与人</th><th style="width:170px">关联项目</th><th style="width:80px">钉钉日程</th></tr></thead>
+        <tbody id="meetTbody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="ch"><h2>会议决议转事项</h2><span class="tagm">不另建台账</span></div>
+        <div class="cb" id="meetAct"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>同步机制</h2></div>
+        <div class="cb p15" style="font-size:12px;line-height:1.85;color:#6b7280">
+          会议保存即写钉钉日程，<code>calendarId</code> 固定为 <code>primary</code>；<br>
+          参与人变更走更新接口，靠 <code>x-client-token</code> 幂等，不重复建会；<br>
+          会议改期只改开始/结束时间，钉钉端同步更新，参与者收到变更提醒；<br>
+          会议产生的待办带 <code>source=meeting</code> 与 <code>meeting_id</code>，可从事项反查是哪场会定的。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 问题与销项 ============ -->
+  <section class="view" id="v-issue">
+    <div class="note" style="margin-bottom:16px">
+      <b>销项留痕规则：</b>每个问题必须填写处理记录、责任人和佐证附件才能销项；销项后记录不可删改，仅可追加。<br>
+      <b>归属划分：</b>由项目建设引发的问题挂到对应项目，纳入项目验收清单；日常运维问题不带项目，独立跟踪。
+    </div>
+    <div class="card">
+      <div class="ch"><h2>问题与销项</h2><span class="tagm">项目内问题 + 日常运维问题</span></div>
+      <div class="filters" id="issueFilters">
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="proj">项目内问题</div>
+        <div class="chip" data-f="daily">日常运维</div>
+        <div class="sp" id="issueCount"></div>
+      </div>
+      <div class="cb"><table>
+        <thead><tr><th style="width:120px">问题号</th><th>问题描述</th><th style="width:150px">所属项目</th><th style="width:96px">来源</th><th style="width:80px">责任人</th><th style="width:88px">销项情况</th><th style="width:76px">状态</th></tr></thead>
+        <tbody id="issueTbody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============ 在建项目 ============ -->
+  <section class="view" id="v-proj">
+    <div class="card">
+      <div class="ch"><h2>在建项目甘特</h2><span class="tagm">2026 Q4 — 2027 Q1</span></div>
+      <div class="gt">
+        <div class="gt-w">
+          <div class="gt-hd">
+            <div class="gt-lb">项目 / 阶段</div>
+            <div class="gt-months">
+              <div>2026-12</div><div>2027-01</div><div>2027-02</div><div>2027-03</div>
+            </div>
+          </div>
+          <div id="gantt"></div>
+        </div>
+      </div>
+      <div class="lg">
+        <span><i style="background:#5b8ff9"></i>设计</span>
+        <span><i style="background:#5ad8a6"></i>施工</span>
+        <span><i style="background:#f6bd16"></i>调试</span>
+        <span><i style="background:#945fb9"></i>验收</span>
+        <span><i style="background:#d93f3f;transform:rotate(45deg);width:7px;height:7px"></i>里程碑</span>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="ch"><h2>项目清单</h2></div>
+        <div class="cb"><table><tbody id="projList"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>近期会议</h2><span class="tagm">同步钉钉日程</span>
+          <div class="sp"></div>
+          <span style="font-size:11.5px;color:#1668dc;cursor:pointer" onclick="go('meet')">查看全部 →</span>
+        </div>
+        <div class="cb"><table><tbody id="meetList"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DCIM 异常 ============ -->
+  <section class="view" id="v-alarm">
+    <div class="note" style="margin-bottom:16px">
+      <b>接入方式：</b>平台每 5 分钟拉取共济 DCIM 告警，按等级与设备归属自动匹配机房、设备、责任人。同一告警在 15 分钟内合并，避免重复推送钉钉。
+    </div>
+    <div class="card">
+      <div class="ch"><h2>DCIM 异常接入</h2><span class="tagm">已自动匹配设备与责任人</span></div>
+      <div class="cb" id="alarmList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 系统设置 · 集成日志 ============ -->
+  <section class="view" id="v-dd">
+    <div class="note" style="margin-bottom:16px">
+      <b>本页定位：</b>不是业务功能，排障用。仅在推送失败、对方否认收到、或配额将满时才需要查看，因此收在「系统设置」下，不占主导航。
+    </div>
+
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      <div class="kpi"><div class="lb">本月调用次数</div><div class="vl">3,412</div><div class="ft">配额 10,000 · 已用 34%</div></div>
+      <div class="kpi good"><div class="lb">推送成功</div><div class="vl">99.4%</div><div class="ft">近 30 天 3,391 条</div></div>
+      <div class="kpi bad"><div class="lb">推送失败</div><div class="vl">2</div><div class="ft">需人工处理</div></div>
+      <div class="kpi warn"><div class="lb">合并拦截</div><div class="vl">19</div><div class="ft">防骚扰规则触发</div></div>
+    </div>
+
+    <div class="card">
+      <div class="ch"><h2>集成日志</h2><span class="tagm">钉钉推送 · DCIM 同步</span></div>
+      <div class="filters" id="ddFilters">
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="失败">仅失败</div>
+        <div class="chip" data-f="合并">合并拦截</div>
+        <div class="chip" data-f="待办">待办</div>
+        <div class="chip" data-f="日程">日程</div>
+        <div class="sp" id="ddCount"></div>
+      </div>
+      <div class="cb"><table>
+        <thead><tr><th style="width:120px">时间</th><th style="width:86px">通道</th><th>内容</th><th style="width:84px">接收人</th><th style="width:76px">结果</th><th style="width:150px">错误详情</th></tr></thead>
+        <tbody id="ddTbody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="ch"><h2>常见错误码</h2></div>
+        <div class="cb"><table><tbody>
+          <tr><td style="width:74px"><span class="bd b-rd">400001</span></td><td>同一人同内容待办超 1 条/天，被防骚扰拦截</td></tr>
+          <tr><td><span class="bd b-rd">400002</span></td><td>同一人待办超 100 条/天</td></tr>
+          <tr><td><span class="bd b-am">90018</span></td><td>unionId 为空或用户不在通讯录</td></tr>
+          <tr><td><span class="bd b-am">88</span></td><td>API 调用次数超配额</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>技术要点</h2></div>
+        <div class="cb p15" style="font-size:12px;line-height:1.85;color:#6b7280">
+          待办接口必须带 <code>sourceId</code>，保证一任务一待办；<br>
+          日程接口用 <code>x-client-token</code> 做幂等，1 天内同 token 视为同一请求；<br>
+          事件回调用 Stream 长连接，内网无需开放入向端口。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+</main>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="dh">
+    <div style="flex:1;min-width:0">
+      <h3 id="dTitle">—</h3>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap" id="dTags"></div>
+    </div>
+    <div class="x" onclick="closeDrawer()">×</div>
+  </div>
+  <div class="db" id="dBody"></div>
+  <div class="df" id="dFoot"></div>
+</div>
+
+<div class="toast" id="toast"><span class="dot"></span><span id="toastMsg"></span></div>
+
+<script>
+/* ================= 数据 ================= */
+const ROLES={
+  owner:{name:'张明',title:'甲方运维主管',av:'张'},
+  vendor:{name:'李伟',title:'代维工程师 · 中电维护',av:'李'},
+  warranty:{name:'王强',title:'质保工程师 · 原厂质保',av:'王'}
+};
+
+const DATA=[
+ {id:'WO-20261208-004',title:'A栋3F 精密空调 CRAH-07 回风温度持续偏高',type:'工单',pri:'高',status:'在办',
+  site:'A栋 3F 主机房',device:'CRAH-07（施耐德 Uniflair）',project:'',who:'李伟',role:'vendor',
+  due:'2026-12-08',dueTag:'今日',dt:'已推送',src:'DCIM告警',
+  recs:[
+   {t:'12-08 09:11',who:'系统',act:'由 DCIM 告警 AG-0911 自动生成',note:'回风温度 <b>27.8℃</b>，阈值 26℃，持续 12 分钟',hl:true},
+   {t:'12-08 09:12',who:'系统',act:'已推送钉钉待办',note:'接收人 李伟，截止 今日 18:00'},
+   {t:'12-08 09:40',who:'李伟',act:'接单并到场',note:'检查发现 3F 冷通道封闭门未关严，已复位'}
+  ]},
+ {id:'WO-20261207-018',title:'B栋 2F UPS-2 电池组单体电压偏差超限',type:'工单',pri:'高',status:'待验收',
+  site:'B栋 2F 电力室',device:'UPS-2（华为 UPS5000）',project:'',who:'李伟',role:'vendor',
+  due:'2026-12-07',dueTag:'逾期',dt:'已推送',src:'DCIM告警',
+  recs:[
+   {t:'12-07 14:20',who:'系统',act:'由 DCIM 告警 AG-0874 自动生成',note:'#12 单体电压 <b>2.08V</b>，低于告警线 2.10V',hl:true},
+   {t:'12-07 15:05',who:'李伟',act:'现场检测',note:'确认单体老化，已申请更换备件'},
+   {t:'12-08 08:30',who:'李伟',act:'更换完成，提交验收',note:'上传佐证 3 张，单体电压恢复正常 2.13V'}
+  ]},
+ {id:'WO-20261206-011',title:'C栋 冷通道温度传感器 TH-22 数据跳变',type:'工单',pri:'中',status:'已闭环',
+  site:'C栋 1F 主机房',device:'TH-22（温湿度传感器）',project:'',who:'李伟',role:'vendor',
+  due:'2026-12-06',dueTag:'',dt:'已推送',src:'DCIM告警',
+  recs:[
+   {t:'12-06 10:02',who:'系统',act:'由 DCIM 告警 AG-0790 自动生成',note:'读数在 18~31℃ 间跳变，疑似接触不良'},
+   {t:'12-06 13:20',who:'李伟',act:'紧固接线端子',note:'已处理，连续 2 小时数据平稳'},
+   {t:'12-06 17:00',who:'张明',act:'验收通过并销项',note:'销项留痕：附处理后 2 小时曲线截图',hl:true}
+  ]},
+ {id:'IS-20261205-003',title:'B栋 2F 配电柜 A 路断路器频繁跳闸（质保期内）',type:'问题',pri:'高',status:'在办',
+  site:'B栋 2F 电力室',device:'配电柜 PD-2A（ABB）',project:'B栋 UPS 及配电系统升级',who:'王强',role:'warranty',
+  due:'2026-12-09',dueTag:'',dt:'已推送',src:'人工登记',
+  recs:[
+   {t:'12-05 16:40',who:'张明',act:'登记问题',note:'近 30 天累计跳闸 <b>4 次</b>，均在负荷 78% 左右',hl:true},
+   {t:'12-05 17:10',who:'系统',act:'判定质保范围',note:'设备投运 2025-03，质保期至 2027-03，费用由原厂承担'},
+   {t:'12-06 09:15',who:'王强',act:'原厂介入，取样检测',note:'初步判断脱扣器整定值偏移，待厂家出具报告'}
+  ]},
+ {id:'IS-20261204-007',title:'A栋 3F 地板下漏水检测绳误报 3 次',type:'问题',pri:'中',status:'待验收',
+  site:'A栋 3F 主机房',device:'漏水绳 LD-3F-02',project:'',who:'李伟',role:'vendor',
+  due:'2026-12-08',dueTag:'今日',dt:'未推送',src:'DCIM告警',
+  recs:[
+   {t:'12-04 08:12',who:'系统',act:'由 DCIM 告警自动生成',note:'3 次误报均伴随空调加湿，怀疑冷凝水'},
+   {t:'12-07 11:00',who:'李伟',act:'更换检测绳并做防水处理',note:'提交验收'}
+  ]},
+ {id:'TK-20261208-002',title:'A栋 3F 新增 12 台机柜上架前的电力与制冷容量核算',type:'任务',pri:'中',status:'在办',
+  site:'A栋 3F 主机房',device:'—',project:'A栋3F高密机柜扩容改造',who:'张明',role:'owner',
+  due:'2026-12-10',dueTag:'',dt:'已推送',src:'项目拆解',
+  recs:[
+   {t:'12-08 09:00',who:'张明',act:'由项目阶段自动拆解',note:'需核对 <b>PDU 余量</b>、冷通道送风量、机柜承重',hl:true},
+   {t:'12-08 09:01',who:'系统',act:'已关联 DCIM 容量数据',note:'当前 3F 剩余 U 位 42，单柜平均功率 6.2kW'}
+  ]},
+ {id:'TK-20261207-005',title:'B栋 UPS 电池组巡检（月度）',type:'任务',pri:'低',status:'在办',
+  site:'B栋 2F 电力室',device:'UPS-1 / UPS-2',project:'',who:'李伟',role:'vendor',
+  due:'2026-12-12',dueTag:'',dt:'已推送',src:'巡检计划',
+  recs:[{t:'12-07 08:00',who:'系统',act:'按巡检计划自动生成',note:'周期：每月 1 次，共 32 项检查点'}]
+ },
+ {id:'IS-20261208-009',title:'C栋 3F 精密空调冷凝水泵异响',type:'问题',pri:'中',status:'在办',
+  site:'C栋 3F 主机房',device:'CRAH-12（维谛 PEX4）',project:'C栋 新建模块化机房（一期）',who:'王强',role:'warranty',
+  due:'2026-12-11',dueTag:'',dt:'已推送',src:'人工登记',
+  recs:[{t:'12-08 10:20',who:'张明',act:'登记问题',note:'夜间异响明显，白天不易察觉；设备仍在质保期内',hl:true}]
+ },
+ {id:'TK-20261206-001',title:'编写 A栋改造项目 施工组织方案',type:'任务',pri:'中',status:'已闭环',
+  site:'A栋',device:'—',project:'A栋3F高密机柜扩容改造',who:'张明',role:'owner',
+  due:'2026-12-06',dueTag:'',dt:'已推送',src:'项目拆解',
+  recs:[
+   {t:'12-02 09:00',who:'张明',act:'创建任务',note:'需含停电窗口、割接步骤、应急预案'},
+   {t:'12-06 15:30',who:'张明',act:'完成并评审通过',note:'附方案 V2.1，会议纪要已同步钉钉日程',hl:true}
+  ]}
+];
+
+const ALARMS=[
+ {id:'AG-20261208-0911',sev:1,lv:'紧急',t:'CRAH-07 回风温度高',d:'27.8℃ / 阈值 26℃',site:'A栋 3F',dev:'CRAH-07',tm:'09:11',st:'已转工单',wo:'WO-20261208-004'},
+ {id:'AG-20261208-0942',sev:1,lv:'紧急',t:'UPS-2 电池单体电压低',d:'2.08V / 告警线 2.10V',site:'B栋 2F',dev:'UPS-2',tm:'09:42',st:'已转工单',wo:'WO-20261207-018'},
+ {id:'AG-20261208-1008',sev:2,lv:'重要',t:'A栋 3F 冷通道压差异常',d:'-8Pa / 正常 5~15Pa',site:'A栋 3F',dev:'压差传感器 DP-31',tm:'10:08',st:'已关联问题',wo:'IS-20261204-007'},
+ {id:'AG-20261208-1035',sev:2,lv:'重要',t:'C栋 PDU 支路负载率偏高',d:'86% / 告警线 80%',site:'C栋 1F',dev:'PDU-C1-08',tm:'10:35',st:'待处理',wo:''},
+ {id:'AG-20261208-1102',sev:3,lv:'提示',t:'B栋 2F 空调滤网压差提示',d:'运行 2100h',site:'B栋 2F',dev:'CRAH-03',tm:'11:02',st:'待处理',wo:''}
+];
+
+const PROJECTS=[
+ {n:'A栋3F高密机柜扩容改造',sub:'改造 · 预算 480 万 · 张明',ph:[
+   {t:'方案设计',s:0,w:22,c:'p1'},{t:'施工实施',s:18,w:35,c:'p2'},
+   {t:'系统调试',s:50,w:25,c:'p3'},{t:'验收移交',s:72,w:20,c:'p4'}],ms:88,prog:38},
+ {n:'B栋 UPS 及配电系统升级',sub:'改造 · 预算 1260 万 · 张明',ph:[
+   {t:'方案设计',s:0,w:30,c:'p1'},{t:'设备采购',s:20,w:30,c:'p2'},
+   {t:'安装施工',s:45,w:35,c:'p2'},{t:'带电割接',s:78,w:14,c:'p3'}],ms:96,prog:26},
+ {n:'C栋 新建模块化机房（一期）',sub:'新建 · 预算 3200 万 · 张明',ph:[
+   {t:'可研与初设',s:5,w:28,c:'p1'},{t:'土建与装修',s:30,w:32,c:'p2'},
+   {t:'机电安装',s:58,w:28,c:'p3'}],ms:92,prog:18}
+];
+
+const MEETINGS=[
+ {d:'12-09',tm:'09:30',en:'11:00',t:'A栋改造 施工周例会',p:'张明、李伟、施工方 3 人',host:'张明',n:5,proj:'A栋3F高密机柜扩容改造',sy:'已同步',st:'未开始',
+  link:'ME-20261209-001'},
+ {d:'12-10',tm:'14:00',en:'16:00',t:'B栋 UPS 割接方案评审',p:'张明、王强、原厂 2 人',host:'王强',n:4,proj:'B栋 UPS 双母线改造',sy:'已同步',st:'未开始',
+  link:'ME-20261210-002'},
+ {d:'12-12',tm:'10:00',en:'11:30',t:'C栋 机房一期 设计交底',p:'张明、设计院 4 人',host:'张明',n:6,proj:'C栋 新建模块化机房（一期）',sy:'待同步',st:'未开始',
+  link:'ME-20261212-003'},
+ {d:'12-15',tm:'09:00',en:'10:00',t:'月度运维例会',p:'全体 20 人',host:'张明',n:20,proj:'',sy:'已同步',st:'未开始',
+  link:'ME-20261215-004'},
+ {d:'12-05',tm:'15:00',en:'16:10',t:'A栋 CRAH-07 高温问题专题会',p:'张明、李伟、原厂 2 人',host:'李伟',n:4,proj:'A栋3F高密机柜扩容改造',sy:'已同步',st:'已结束',
+  link:'ME-20261205-005'}
+];
+
+const MEETACT=[
+ {m:'A栋 CRAH-07 高温问题专题会',d:'12-05',items:[
+   {id:'WO-20261208-004',t:'CRAH-07 回风温度持续偏高，排查冷通道封闭',who:'李伟',due:'12-08',done:false},
+   {id:'IS-20261205-003',t:'3F 冷通道盲板缺失 6 处，需补装',who:'李伟',due:'12-11',done:false},
+   {id:'WO-20261206-011',t:'调整 CRAH-07 送风温度设定值至 22℃',who:'王强',due:'12-06',done:true}
+ ]}
+];
+
+const DINGLOG=[
+ {t:'12-08 11:20',c:'待办',txt:'A栋3F 精密空调 CRAH-07 回风温度持续偏高',who:'李伟',r:'成功',err:''},
+ {t:'12-08 11:20',c:'待办',txt:'A栋 3F 新增 12 台机柜上架前的电力与制冷容量核算',who:'张明',r:'成功',err:''},
+ {t:'12-08 11:18',c:'待办',txt:'C栋 3F 精密空调冷凝水泵异响',who:'王强',r:'失败',err:'90018 · unionId 为空'},
+ {t:'12-08 10:55',c:'日程',txt:'A栋改造 施工周例会（12-09 09:30）',who:'4 人',r:'成功',err:''},
+ {t:'12-08 10:20',c:'待办',txt:'B栋 2F 配电柜 A 路断路器频繁跳闸（质保期内）',who:'王强',r:'成功',err:''},
+ {t:'12-08 09:12',c:'工作通知',txt:'【紧急】CRAH-07 回风温度高，已自动生成工单',who:'值班群',r:'成功',err:''},
+ {t:'12-07 23:40',c:'工作通知',txt:'【提示】B栋 2F 空调滤网压差提示',who:'值班群',r:'合并',err:'400001 · 同内容 24h 内已推送'},
+ {t:'12-07 22:10',c:'工作通知',txt:'【提示】B栋 2F 空调滤网压差提示',who:'值班群',r:'合并',err:'400001 · 同内容 24h 内已推送'},
+ {t:'12-07 15:05',c:'待办',txt:'B栋 2F UPS-2 电池组单体电压偏差超限',who:'李伟',r:'成功',err:''},
+ {t:'12-07 14:02',c:'日程',txt:'B栋 UPS 割接方案评审（12-10 14:00）',who:'3 人',r:'失败',err:'40056 · 日历写权限未开通'}
+];
+
+/* ================= 状态 ================= */
+let role='owner', curFilter='all', curItem=null;
+
+const $=id=>document.getElementById(id);
+const isLate=i=>i.dueTag==='逾期';
+
+function visible(){
+  if(role==='owner') return DATA;
+  return DATA.filter(i=>i.role===role);
+}
+function today(){
+  const d=new Date('2026-12-08T11:00:00');
+  return d;
+}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+/* ================= 视图切换 ================= */
+const TITLES={dash:'工作台',todo:'我的待办',wo:'工单中心',meet:'会议日程',issue:'问题与销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
+function go(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  $('v-'+v).classList.add('on');
+  document.querySelectorAll('.nav-i').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  $('viewTitle').textContent=TITLES[v];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.nav-i').forEach(n=>n.onclick=()=>go(n.dataset.v));
+
+/* ================= 角色 ================= */
+$('roleSel').onchange=e=>{
+  role=e.target.value;
+  const r=ROLES[role];
+  $('ava').textContent=r.av; $('uname').textContent=r.name; $('utitle').textContent=r.title;
+  closeDrawer(); renderAll();
+  toast('已切换为「'+r.title+'」视角，仅显示该角色可见的数据');
+};
+
+/* ================= 渲染：KPI ================= */
+function renderKPI(){
+  const v=visible();
+  const open=v.filter(i=>i.status!=='已闭环'&&i.status!=='已销项');
+  const late=open.filter(isLate).length;
+  const doing=v.filter(i=>i.status==='在办').length;
+  const waitCheck=v.filter(i=>i.status==='待验收').length;
+  const closed=v.filter(i=>i.status==='已闭环'||i.status==='已销项').length;
+  const pushRate=v.length?Math.round(v.filter(i=>i.dt==='已推送').length/v.length*100):0;
+
+  $('kpis').innerHTML=`
+   <div class="kpi ${late?'bad':''}" onclick="go('todo')"><div class="lb">未闭环事项</div><div class="vl">${open.length}</div><div class="ft">其中逾期 ${late} 项</div></div>
+   <div class="kpi warn" onclick="go('wo')"><div class="lb">在办工单</div><div class="vl">${doing}</div><div class="ft">待验收 ${waitCheck} 项</div></div>
+   <div class="kpi good" onclick="go('issue')"><div class="lb">已销项 / 闭环</div><div class="vl">${closed}</div><div class="ft">留痕完整率 100%</div></div>
+   <div class="kpi" onclick="go('dd')"><div class="lb">钉钉推送成功率</div><div class="vl">${pushRate}%</div><div class="ft">今日 7 条 · 合并 1 条</div></div>
+   <div class="kpi" onclick="go('proj')"><div class="lb">在建项目</div><div class="vl">${PROJECTS.length}</div><div class="ft">平均进度 ${Math.round(PROJECTS.reduce((a,b)=>a+b.prog,0)/PROJECTS.length)}%</div></div>`;
+}
+
+/* ================= 渲染：待办表 ================= */
+function rowHTML(i){
+  const late=isLate(i);
+  return `<tr onclick="openItem('${i.id}')">
+    <td><span class="tid">${i.id}</span></td>
+    <td>
+      <div class="tt">${esc(i.title)}</div>
+      <div class="tm"><span>${esc(i.site)}</span><i>·</i><span>${esc(i.device)}</span>${i.project?`<i>·</i><span>${esc(i.project)}</span>`:''}</div>
+    </td>
+    <td><span class="bd ${i.type==='工单'?'b-ac':i.type==='问题'?'b-am':'b-gy'}">${i.type}</span></td>
+    <td><span class="bd ${i.pri==='高'?'b-rd':i.pri==='中'?'b-am':'b-gy'}">${i.pri}</span></td>
+    <td class="${late?'due-late':i.dueTag==='今日'?'due-soon':''}">${i.due.slice(5)}${late?' 逾期':''}</td>
+    <td><span class="bd ${i.status==='已闭环'?'b-gr':i.status==='待验收'?'b-am':'b-ac'}">${i.status}</span></td>
+    <td><span class="bd ${i.dt==='已推送'?'b-gr':'b-gy'}">${i.dt==='已推送'?'已推送':'未推送'}</span></td>
+  </tr>`;
+}
+
+function renderDashTodo(){
+  const v=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项')
+    .sort((a,b)=>a.due.localeCompare(b.due)).slice(0,5);
+  $('dashTodo').innerHTML=v.map(rowHTML).join('')||'<tr><td style="padding:22px;text-align:center;color:#9aa1ac">暂无待办</td></tr>';
+  $('todoSub').textContent='共 '+visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项').length+' 项未闭环';
+  $('navTodo').textContent=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项').length;
+}
+
+/* ================= 渲染：待办全量 ================= */
+function renderTodo(){
+  let v=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项');
+  if(curFilter==='逾期') v=v.filter(isLate);
+  if(curFilter==='今日') v=v.filter(i=>i.dueTag==='今日');
+  if(curFilter==='已推送') v=v.filter(i=>i.dt==='已推送');
+  v.sort((a,b)=>a.due.localeCompare(b.due));
+  $('todoTbody').innerHTML=v.map(rowHTML).join('')||'<tr><td colspan="7" style="padding:26px;text-align:center;color:#9aa1ac">该筛选下暂无事项</td></tr>';
+  $('todoCount').textContent='共 '+v.length+' 项';
+  $('todoSub2').textContent=ROLES[role].title;
+}
+document.querySelectorAll('#todoFilters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#todoFilters .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); curFilter=c.dataset.f; renderTodo();
+});
+
+/* ================= 渲染：工单 / 问题 ================= */
+function renderWO(){
+  const f=document.querySelector('#woFilters .chip.on').dataset.f;
+  let v=visible();
+  if(f!=='all') v=v.filter(i=>i.status===f);
+  $('woTbody').innerHTML=v.map(i=>`<tr onclick="openItem('${i.id}')">
+    <td><span class="tid">${i.id}</span></td>
+    <td><div class="tt">${esc(i.title)}</div><div class="tm"><span>${esc(i.device)}</span></div></td>
+    <td>${esc(i.site)}</td>
+    <td>${esc(i.who)}</td>
+    <td class="${isLate(i)?'due-late':''}">${i.due.slice(5)}</td>
+    <td><span class="bd ${i.status==='已闭环'?'b-gr':i.status==='待验收'?'b-am':'b-ac'}">${i.status}</span></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="padding:26px;text-align:center;color:#9aa1ac">暂无数据</td></tr>';
+}
+document.querySelectorAll('#woFilters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#woFilters .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); renderWO();
+});
+
+function renderIssue(){
+  const f=document.querySelector('#issueFilters .chip.on').dataset.f;
+  let v=visible().filter(i=>i.type==='问题');
+  if(f==='proj') v=v.filter(i=>issueProj?i.project===issueProj:i.project);
+  if(f==='daily') v=v.filter(i=>!i.project);
+  $('issueTbody').innerHTML=v.map(i=>{
+    const cnt=i.recs.length;
+    return `<tr onclick="openItem('${i.id}')">
+      <td><span class="tid">${i.id}</span></td>
+      <td><div class="tt">${esc(i.title)}</div><div class="tm"><span>${esc(i.site)}</span><i>·</i><span>${esc(i.device)}</span></div></td>
+      <td>${i.project?`<span class="bd b-ac" style="white-space:normal;line-height:1.5">${esc(i.project)}</span>`:'<span style="color:#9aa1ac">日常运维</span>'}</td>
+      <td><span class="bd ${i.src==='DCIM告警'?'b-ac':'b-gy'}">${i.src}</span></td>
+      <td>${esc(i.who)}</td>
+      <td>${cnt-1} 条记录</td>
+      <td><span class="bd ${i.status==='已销项'||i.status==='已闭环'?'b-gr':i.status==='待验收'?'b-am':'b-ac'}">${i.status}</span></td>
+    </tr>`}).join('')||'<tr><td colspan="7" style="padding:26px;text-align:center;color:#9aa1ac">暂无问题</td></tr>';
+  $('issueCount').textContent=(issueProj&&f==='proj'?issueProj+' · ':'')+'共 '+v.length+' 项，其中项目内 '+v.filter(i=>i.project).length+' 项';
+}
+document.querySelectorAll('#issueFilters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#issueFilters .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on');
+  if(c.dataset.f!=='proj') issueProj='';
+  renderIssue();
+});
+
+/* ================= 渲染：告警 ================= */
+function alarmHTML(a){
+  return `<div class="al sev${a.sev}">
+    <div class="al-b">
+      <div class="al-t">${esc(a.t)} <span class="bd ${a.sev===1?'b-rd':a.sev===2?'b-am':'b-gy'}" style="margin-left:4px">${a.lv}</span></div>
+      <div class="al-m">
+        <span>${esc(a.d)}</span><span>${esc(a.site)}</span><span>${esc(a.dev)}</span><span>${a.tm}</span><span style="color:#9aa1ac">${a.id}</span>
+      </div>
+    </div>
+    <div class="al-r">${
+      a.wo?`<button onclick="openItem('${a.wo}')">查看关联</button>`
+      :`<button class="pri" onclick="toast('已由告警生成工单，并自动匹配机房、设备与责任人')">转工单</button>`
+    }</div>
+  </div>`;
+}
+function renderAlarm(){$('alarmList').innerHTML=ALARMS.map(alarmHTML).join('');}
+function renderDashAlarm(){$('dashAlarm').innerHTML=ALARMS.slice(0,3).map(alarmHTML).join('');}
+
+/* ================= 渲染：项目 ================= */
+function renderGantt(){
+  $('gantt').innerHTML=PROJECTS.map(p=>{
+    let h=`<div class="gt-row"><div class="gt-name">${esc(p.n)}<small>${esc(p.sub)}</small></div><div class="gt-track"><div class="gt-grid"><div></div><div></div><div></div><div></div></div></div></div>`;
+    h+=p.ph.map(x=>`<div class="gt-row">
+      <div class="gt-name" style="padding-left:14px;font-size:11.5px;color:#6b7280">${esc(x.t)}</div>
+      <div class="gt-track"><div class="gt-grid"><div></div><div></div><div></div><div></div></div>
+        <div class="gt-bar ${x.c}" style="left:${x.s}%;width:${x.w}%">${x.t}</div>
+      </div></div>`).join('');
+    h+=`<div class="gt-row"><div class="gt-name" style="font-size:11.5px;color:#6b7280">里程碑 · 验收</div>
+      <div class="gt-track"><div class="gt-grid"><div></div><div></div><div></div><div></div></div>
+      <div class="gt-ms" style="left:${p.ms}%"></div></div></div>`;
+    return h;
+  }).join('');
+}
+function renderProjList(){
+  $('projList').innerHTML=PROJECTS.map(p=>{
+    const n=DATA.filter(i=>i.type==='问题'&&i.project===p.n).length;
+    const openN=DATA.filter(i=>i.type==='问题'&&i.project===p.n&&i.status!=='已销项'&&i.status!=='已闭环').length;
+    return `<tr onclick="goIssueProj('${p.n}')">
+    <td><div class="tt">${esc(p.n)}</div><div class="tm"><span>${esc(p.sub)}</span></div>
+      <div style="margin-top:6px;height:4px;background:#eef0f2;border-radius:2px;overflow:hidden"><div style="width:${p.prog}%;height:100%;background:#5b8ff9"></div></div>
+      <div style="margin-top:6px;font-size:11px;color:#6b7280">项目内问题 ${n} 项${openN?`（<span style="color:#d48806">未销项 ${openN}</span>）`:''}</div>
+    </td>
+    <td style="width:56px;text-align:right;font-weight:600;color:#1668dc">${p.prog}%</td>
+  </tr>`}).join('');
+}
+let issueProj='';
+function goIssueProj(pn){
+  issueProj=pn;
+  document.querySelectorAll('#issueFilters .chip').forEach(x=>x.classList.toggle('on',x.dataset.f==='proj'));
+  go('issue'); renderIssue();
+  toast('已筛选「'+pn+'」的项目内问题');
+}
+function renderMeet(){
+  $('meetList').innerHTML=MEETINGS.slice(0,4).map(m=>`<tr onclick="openMeet('${m.link}')">
+    <td style="width:64px"><span class="bd b-ac">${m.d}</span></td>
+    <td><div class="tt">${esc(m.t)}</div><div class="tm"><span>${m.tm}</span><i>·</i><span>${esc(m.p)}</span></div></td>
+    <td style="width:52px;text-align:right"><span class="bd ${m.sy==='已同步'?'b-gr':'b-am'}">${m.sy}</span></td>
+  </tr>`).join('');
+  renderMeetPage();
+}
+function renderMeetPage(){
+  const box=document.querySelector('#meetFilters .chip.on');
+  const f=box?box.dataset.f:'all';
+  let v=MEETINGS;
+  if(f==='本周') v=v.filter(m=>['12-09','12-10','12-12','12-15'].includes(m.d)&&m.st==='未开始');
+  if(f==='已同步') v=v.filter(m=>m.sy==='已同步');
+  if(f==='待同步') v=v.filter(m=>m.sy==='待同步');
+  if(f==='已结束') v=v.filter(m=>m.st==='已结束');
+  $('meetTbody').innerHTML=v.map(m=>`<tr onclick="openMeet('${m.link}')">
+    <td class="tid">${m.d} ${m.tm}</td>
+    <td><div class="tt">${esc(m.t)}</div><div class="tm"><span>${m.tm}–${m.en}</span><i>·</i><span>${esc(m.p)}</span></div></td>
+    <td>${esc(m.host)}</td>
+    <td>${m.n} 人</td>
+    <td style="font-size:11.5px;color:${m.proj?'#1668dc':'#9aa1ac'}">${m.proj?esc(m.proj):'无（例会）'}</td>
+    <td><span class="bd ${m.sy==='已同步'?'b-gr':'b-am'}">${m.sy}</span></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="padding:26px;text-align:center;color:#9aa1ac">该筛选下暂无会议</td></tr>';
+  $('meetCount').textContent='共 '+v.length+' 场';
+
+  $('meetAct').innerHTML=MEETACT.map(g=>`
+    <div style="padding:10px 15px;border-bottom:1px solid #f4f5f7;background:#fafbfc">
+      <div class="tt" style="font-size:12px">${esc(g.m)}</div>
+      <div class="tm"><span>${g.d}</span><i>·</i><span>产生 ${g.items.length} 项事项</span></div>
+    </div>
+    ${g.items.map(it=>`<div style="padding:10px 15px;border-bottom:1px solid #f4f5f7;display:flex;gap:8px;align-items:flex-start;cursor:pointer" onclick="openItem('${it.id}')">
+      <span class="bd ${it.done?'b-gr':'b-am'}" style="flex:none;margin-top:1px">${it.done?'已闭环':'在办'}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;color:${it.done?'#9aa1ac':'#1f2329'};text-decoration:${it.done?'line-through':'none'}">${esc(it.t)}</div>
+        <div class="tm"><span>${it.id}</span><i>·</i><span>${esc(it.who)}</span><i>·</i><span>${it.due}</span></div>
+      </div>
+    </div>`).join('')}
+  `).join('');
+}
+function openMeet(id){
+  const m=MEETINGS.find(x=>x.link===id);
+  if(!m) return;
+  const acts=MEETACT.filter(g=>g.d===m.d)[0];
+  $('dTitle').textContent=m.t;
+  $('dTags').innerHTML=`<span class="bd ${m.sy==='已同步'?'b-gr':'b-am'}">钉钉${m.sy}</span>
+    <span class="bd b-gy">${m.st}</span>
+    <span class="bd b-ac">${m.link}</span>`;
+  $('dBody').innerHTML=`
+    <div class="dsec">
+      <h4>会议信息</h4>
+      <div class="kv">
+        <div><div class="k">时间</div><div class="v">${m.d} ${m.tm}–${m.en}</div></div>
+        <div><div class="k">主持人</div><div class="v">${esc(m.host)}</div></div>
+        <div><div class="k">参与人</div><div class="v">${m.n} 人（均在钉钉通讯录）</div></div>
+        <div><div class="k">状态</div><div class="v">${m.st}</div></div>
+      </div>
+      <div style="font-size:11.5px;color:#6b7280;margin-top:10px;line-height:1.75">${esc(m.p)}</div>
+    </div>
+
+    <div class="dsec">
+      <h4>数据关联链路（项目 → 会议 → 事项）</h4>
+      <div class="chain">
+        <div class="chain-n"><div class="k">所属项目</div><div class="v" style="font-size:11.5px;${m.proj?'':'color:#9aa1ac'}">${m.proj?esc(m.proj):'无（日常例会）'}</div></div>
+        <div class="chain-a">→</div>
+        <div class="chain-n" style="border-color:#b6d4fe;background:#f5f9ff"><div class="k">会议</div><div class="v" style="font-size:11.5px;color:#1668dc">${m.link}</div></div>
+        <div class="chain-a">→</div>
+        <div class="chain-n"><div class="k">产生事项</div><div class="v" style="font-size:11.5px">${acts?acts.items.length+' 项':'待录入'}</div></div>
+      </div>
+      <div style="font-size:11px;color:#9aa1ac;margin-top:9px;line-height:1.7">
+        会议不单独建台账，纪要中的决议勾选后直接生成事项（待办/工单/问题），带 <code>source=meeting</code> 与 <code>meeting_id</code>，可从事项反查是哪场会定的。
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>钉钉日程同步</h4>
+      <div class="note">
+        已写入 ${m.n} 人的 <code>primary</code> 日历，事件由 <code>x-client-token</code> 幂等生成（1 天内同 token 视为同一请求）。
+        参与人变更走更新接口，不重复建会；改期只更新开始/结束时间，参与人收到钉钉变更提醒。
+      </div>
+    </div>`;
+  $('dFoot').innerHTML=`
+    <button class="pri" onclick="toast('已重新推送日程给 ${m.n} 人（同日同 token 走更新，不重复建会）')">重推日程</button>
+    <button onclick="toast('已打开纪要录入（原型示意），可勾选决议直接转待办')">录入纪要转待办</button>`;
+  $('drawer').classList.add('on');
+}
+document.querySelectorAll('#meetFilters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#meetFilters .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); renderMeetPage();
+});
+function renderDashProj(){
+  $('dashProj').innerHTML=PROJECTS.map(p=>`<div style="padding:11px 15px;border-bottom:1px solid #f4f5f7">
+    <div style="display:flex;align-items:baseline;gap:8px">
+      <div class="tt" style="flex:1">${esc(p.n)}</div>
+      <span style="font-size:12px;font-weight:600;color:#1668dc">${p.prog}%</span>
+    </div>
+    <div class="tm" style="margin-top:3px"><span>${esc(p.sub)}</span></div>
+    <div style="margin-top:7px;height:5px;background:#eef0f2;border-radius:3px;overflow:hidden"><div style="width:${p.prog}%;height:100%;background:#5b8ff9"></div></div>
+  </div>`).join('');
+}
+
+/* ================= 渲染：钉钉 ================= */
+function renderPhone(){
+  const v=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项'&&i.dt==='已推送').slice(0,3);
+  let h=v.map(i=>`<div class="dditem">
+    <div class="t">${esc(i.title)}</div>
+    <div class="m"><span class="src">${i.id}</span><span>截止 ${i.due.slice(5)}</span>${isLate(i)?'<span style="color:#d93f3f">逾期</span>':''}</div>
+  </div>`).join('');
+  if(!h) h='<div style="padding:20px;text-align:center;color:#9aa1ac;font-size:11.5px">暂无推送</div>';
+  h+=`<div style="padding:8px 11px;background:#fafbfc;font-size:10.5px;color:#9aa1ac">日程 · 今天</div>`;
+  h+=`<div class="ddsched"><div class="tm2">09:30</div><div><div class="t2">A栋改造 施工周例会</div><div class="p2">张明、李伟、施工方 3 人</div></div></div>`;
+  h+=`<div class="ddsched"><div class="tm2">14:00</div><div><div class="t2">B栋 UPS 割接方案评审</div><div class="p2">张明、王强、原厂 2 人</div></div></div>`;
+  $('phoneBody').innerHTML=h;
+}
+function renderDD(){
+  const f=document.querySelector('#ddFilters .chip.on').dataset.f;
+  let v=DINGLOG;
+  if(f==='失败') v=v.filter(l=>l.r==='失败');
+  if(f==='合并') v=v.filter(l=>l.r==='合并');
+  if(f==='待办'||f==='日程') v=v.filter(l=>l.c===f);
+  $('ddTbody').innerHTML=v.map(l=>`<tr>
+    <td class="tid">${l.t}</td>
+    <td><span class="bd ${l.c==='待办'?'b-ac':l.c==='日程'?'b-am':'b-gy'}">${l.c}</span></td>
+    <td>${esc(l.txt)}</td>
+    <td>${esc(l.who)}</td>
+    <td><span class="bd ${l.r==='成功'?'b-gr':l.r==='失败'?'b-rd':'b-am'}">${l.r}</span></td>
+    <td style="font-size:11px;color:${l.err?'#d93f3f':'#9aa1ac'}">${l.err||'—'}</td>
+  </tr>`).join('')||'<tr><td colspan="6" style="padding:26px;text-align:center;color:#9aa1ac">该筛选下暂无记录</td></tr>';
+  $('ddCount').textContent='共 '+v.length+' 条';
+  const fails=DINGLOG.filter(l=>l.r==='失败').length;
+  $('navDD').textContent=fails||'';
+  $('navDD').style.color=fails?'#d93f3f':'#767f8d';
+}
+document.querySelectorAll('#ddFilters .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#ddFilters .chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); renderDD();
+});
+
+/* ================= 抽屉 ================= */
+function openItem(id){
+  const i=DATA.find(x=>x.id===id); if(!i) return;
+  curItem=i;
+  $('dTitle').textContent=i.title;
+  $('dTags').innerHTML=`
+    <span class="bd b-gy">${i.id}</span>
+    <span class="bd ${i.type==='工单'?'b-ac':i.type==='问题'?'b-am':'b-gy'}">${i.type}</span>
+    <span class="bd ${i.pri==='高'?'b-rd':i.pri==='中'?'b-am':'b-gy'}">优先级 ${i.pri}</span>
+    <span class="bd ${i.status==='已闭环'||i.status==='已销项'?'b-gr':i.status==='待验收'?'b-am':'b-ac'}">${i.status}</span>
+    <span class="bd ${i.dt==='已推送'?'b-gr':'b-gy'}">钉钉 ${i.dt==='已推送'?'已推送':'未推送'}</span>`;
+
+  $('dBody').innerHTML=`
+    <div class="dsec">
+      <h4>基本信息</h4>
+      <div class="kv">
+        <div><div class="k">责任人</div><div class="v">${esc(i.who)}</div></div>
+        <div><div class="k">截止时间</div><div class="v ${isLate(i)?'due-late':''}">${i.due}${isLate(i)?'（已逾期）':''}</div></div>
+        <div><div class="k">来源</div><div class="v">${esc(i.src)}</div></div>
+        <div><div class="k">所属机房</div><div class="v">${esc(i.site)}</div></div>
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>数据关联链路（机房 → 设备 → 项目 → 事项）</h4>
+      <div class="chain">
+        <div class="chain-n"><div class="k">机房</div><div class="v">${esc(i.site)}</div></div>
+        <div class="chain-a">→</div>
+        <div class="chain-n"><div class="k">设备</div><div class="v" style="font-size:11.5px">${esc(i.device)}</div></div>
+        <div class="chain-a">→</div>
+        <div class="chain-n"><div class="k">所属项目</div><div class="v" style="font-size:11.5px;${i.project?'':'color:#9aa1ac'}">${i.project?esc(i.project):'无（日常运维）'}</div></div>
+        <div class="chain-a">→</div>
+        <div class="chain-n" style="border-color:#b6d4fe;background:#f5f9ff"><div class="k">事项</div><div class="v" style="font-size:11.5px;color:#1668dc">${i.id}</div></div>
+      </div>
+      <div style="font-size:11px;color:#9aa1ac;margin-top:9px;line-height:1.7">
+        所有表通过外键关联，任一处修改其余视图同步更新；设备与容量数据由 DCIM 单向同步，不在本平台重复录入。
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>处理记录（操作留痕 · 不可删改）</h4>
+      <div class="tl">
+        ${i.recs.map(r=>`<div class="tl-i ${r.hl?'hl':''}">
+          <div class="tl-d"></div>
+          <div class="tl-b">
+            <div class="tl-h">${esc(r.act)}<small>${r.t} · ${esc(r.who)}</small></div>
+            ${r.note?`<div class="tl-n">${r.note}</div>`:''}
+          </div></div>`).join('')}
+      </div>
+    </div>`;
+
+  const closed=(i.status==='已闭环'||i.status==='已销项');
+  $('dFoot').innerHTML=`
+    <button class="pri" ${closed?'disabled':''} onclick="pushDD()">${i.dt==='已推送'?'重新推送钉钉':'推送钉钉待办'}</button>
+    <button ${closed?'disabled':''} onclick="addRec()">追加处理记录</button>
+    <button class="done" ${closed?'disabled':''} onclick="closeItem()">${i.type==='问题'?'验收销项':'验收闭环'}</button>`;
+
+  $('drawer').classList.add('on');
+}
+function closeDrawer(){$('drawer').classList.remove('on');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+function nowStr(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function pushDD(){
+  if(!curItem) return;
+  curItem.dt='已推送';
+  curItem.recs.push({t:nowStr(),who:'系统',act:'推送钉钉待办',note:`接收人 <b>${curItem.who}</b>，截止 ${curItem.due}；sourceId = ${curItem.id}`});
+  openItem(curItem.id); renderAll();
+  toast('已推送钉钉待办给 '+curItem.who+'（sourceId: '+curItem.id+'）');
+}
+function addRec(){
+  if(!curItem) return;
+  curItem.recs.push({t:nowStr(),who:ROLES[role].name,act:'追加处理记录',note:'现场复核完成，处理结果符合要求'});
+  openItem(curItem.id); renderAll();
+  toast('处理记录已追加，操作已留痕');
+}
+function closeItem(){
+  if(!curItem) return;
+  curItem.status=curItem.type==='问题'?'已销项':'已闭环';
+  curItem.recs.push({t:nowStr(),who:ROLES[role].name,act:curItem.type==='问题'?'验收通过并销项':'验收通过并闭环',note:'已核对处理记录与佐证附件，销项后记录不可删改'});
+  openItem(curItem.id); renderAll();
+  toast('已'+(curItem.type==='问题'?'销项':'闭环')+'，钉钉端待办同步标记为已完成');
+}
+
+/* ================= toast ================= */
+let tTimer;
+function toast(msg){
+  $('toastMsg').textContent=msg;
+  $('toast').classList.add('on');
+  clearTimeout(tTimer);
+  tTimer=setTimeout(()=>$('toast').classList.remove('on'),2600);
+}
+
+/* ================= 主渲染 ================= */
+function renderAll(){
+  renderKPI(); renderDashTodo(); renderTodo(); renderWO(); renderIssue();
+  renderAlarm(); renderDashAlarm(); renderGantt(); renderProjList();
+  renderMeet(); renderDashProj(); renderPhone(); renderDD();
+}
+renderAll();
+</script>
+</body>
+</html>
