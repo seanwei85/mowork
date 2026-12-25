@@ -1,7 +1,8 @@
 # Mowork · 数据中心运维综合管理平台
 
 > 把 DCIM 产生的告警，变成 20 个人看得见、分得清、办得完、留得下痕的待办与项目事项。
-> 仓库名 `mowork`（展示名 Mowork）；本地目录可叫 `mowork`。
+> 仓库名 `mowork`（展示名 Mowork）；本地目录可叫 `mowork`。  
+> 远程：https://github.com/seanwei85/mowork
 
 本仓库是**需求、原型、设计、验收**的文档基线，开发过程也在此托管（见 §3）。
 
