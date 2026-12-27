@@ -127,6 +127,57 @@ check('V2-10 dept path 前缀可查子树', sub === '3', `subtree=${sub}`);
 check('V2-10 dept leader_id 可设可空', !leaderSet && !leaderNull, 'ok');
 sql(`DELETE FROM dept WHERE name LIKE 'V2T-%'`);
 
+// V2-2 文档↔库 逐表对账（19 张表字段集合必须与《数据库设计.md》v1.5 表格一致）
+// 抽出文档每张表「| `字段` |」行（只取字段表：每字段 4 列，表头是「| 字段 | 类型 | 约束 | 说明 |」）
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const docPath = join(__dirname, '..', '运维综合管理平台_数据库设计.md');
+const doc = readFileSync(docPath, 'utf8');
+const SEC = {
+  'member': '## 1. member', 'site': '## 2. site', 'device': '## 3. device', 'project': '## 4. project',
+  'project_phase': '## 5. project_phase', 'work_item': '## 6. work_item', 'work_item_assignee': '## 7. work_item_assignee',
+  'record': '## 8. record', 'meeting': '## 9. meeting', 'meeting_attendee': '## 10. meeting_attendee',
+  'dcim_alarm': '## 11. dcim_alarm', 'integration_log': '## 12. integration_log', 'dict_unit': '## 13. dict_unit',
+  'dept': '## 14. dept', 'log_entry': '## 15.1 log_entry', 'log_summary': '## 15.2 log_summary',
+  'llm_config': '## 15.3 llm_config', 'milestone': '**milestone（年度大事台账）**', 'milestone_rule': '**milestone_rule（什么算大事',
+};
+// 文档里用 `created_at` / `updated_at` 合并写一行 → 拆成两列
+const splits = (s) => s.split('/').map(x => x.trim().replace(/`/g, '')).filter(Boolean);
+const docCols = {};
+for (const [tbl, head] of Object.entries(SEC)) {
+  const start = doc.indexOf(head);
+  if (start < 0) { docCols[tbl] = ['<章节缺失>']; continue; }
+  // 字段表 = 本段第一个「| 字段 | 类型 |」表头起，到第一个空行止（表紧邻空行分隔）
+  const th = doc.indexOf('| 字段 | 类型 | 约束 | 说明 |', start);
+  const end = th < 0 ? doc.length : doc.indexOf('\n\n', th);
+  const seg = doc.slice(th, end < 0 ? doc.length : end);
+  const cols = [];
+  for (const m of seg.matchAll(/^\| `([^`]+)` \|/gm)) cols.push(...splits(m[1]));
+  // 文档用「`created_at` / `updated_at` / `deleted` | | | |」合并行时，首格抓到 created_at 后再把 slash 段补上
+  for (const m of seg.matchAll(/^\| `[^`]+`(?: \/ `[^`]+`)+ \|/gm)) {
+    for (const n of m[0].matchAll(/`([^`]+)`/g)) cols.push(...splits(n[1]));
+  }
+  docCols[tbl] = [...new Set(cols)];
+}
+let mism = [];
+for (const tbl of EXPECT) {
+  const dbCols = sql(`SELECT column_name FROM information_schema.columns WHERE table_schema='${DB}' AND table_name='${tbl}' ORDER BY ordinal_position`).split('\n').filter(Boolean).map(x => x.trim().toLowerCase());
+  const d = docCols[tbl] || [];
+  const missDb = d.filter(c => !dbCols.includes(c));   // 文档有、库无
+  const missDoc = dbCols.filter(c => !d.includes(c));  // 库有、文档无
+  if (missDb.length || missDoc.length) mism.push(`${tbl}: 库缺[${missDb.join(',')}] 文档缺[${missDoc.join(',')}]`);
+}
+check('V2-2 文档↔库 19 表字段逐表一致（v1.5）', mism.length === 0, mism.length ? mism.join('; ') : `19/19 一致`);
+const modelOk = sql(`SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='${DB}' AND table_name='device' AND column_name='model'`) === '1';
+check('V2-2 device.model 列存在', modelOk, 'v1.5 补列');
+const isRep = sql(`SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='${DB}' AND table_name='work_item' AND column_name='is_repeat'`) === '1'
+  && sql(`SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='${DB}' AND table_name='work_item' AND column_name='repeat'`) === '0';
+check('V2-2 work_item.is_repeat 命名（保留字规避）', isRep, 'repeat 列不存在');
+const refOk = sql(`SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='${DB}' AND table_name='milestone' AND column_name='ref_key'`) === '1';
+check('V2-2 milestone.ref_key 列存在', refOk, 'v1.5 文档补行');
+
 // 汇总
 const fails = out.filter(x => x.startsWith('FAIL')).length;
 console.log(`\n== 合计 ${out.length} 项，FAIL ${fails} 项 ==`);

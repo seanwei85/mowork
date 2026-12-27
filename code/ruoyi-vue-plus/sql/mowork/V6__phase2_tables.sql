@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS `device` (
   `site_id` bigint DEFAULT NULL COMMENT '归属机房',
   `name` varchar(128) NOT NULL COMMENT '设备名',
   `type` varchar(64) DEFAULT NULL COMMENT '设备类型',
+  `model` varchar(64) DEFAULT NULL COMMENT '型号',
   `owner_id` bigint DEFAULT NULL COMMENT '责任人',
   `sync_at` datetime DEFAULT NULL COMMENT '最近同步时间',
   PRIMARY KEY (`id`),
