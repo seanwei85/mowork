@@ -1,12 +1,15 @@
 <!--
-  数据中心运维综合管理平台 · 交互原型 v2.0（2026-12-24）
-  相对 v1 的变更：
-   1. 新增「天气」：工作台顶部日期+天气条（城市/温度/风力/湿度/AQI + 4 日预报 + 机房关注提示 + 天气设置）
-   2. 「问题与销项」更名「问题销项」，定义收窄为『建设期问题』：只保留挂项目的问题，
-      删除「日常运维」筛选；原 daily 漏水绳记录改写为施工质量问题（挂 A栋改造项目）
-   3. 工作台 DCIM 卡补充「未闭环 N 条 · 最高级别」
-   4. 版本标识：logo/头部显示 v2.0
-  旧版保留为 运维综合管理平台_原型_v1_20261209.html
+  数据中心运维综合管理平台 · 交互原型 v2.1（2026-12-27）
+  本版改动（在 v2.0 基础上）：
+   1. 新增「团队看板」页（导航「工作」组第 2 项）：
+      - 组织树 / 业务树 两种统计口径可切换（组织树＝按 dept.path 子树聚合；业务树＝我派的单 created_by）
+      - KPI：未闭环 / 逾期 / 待验收 / 完成率 / 参与人数（可点选下钻）
+      - 按人明细表：待办数 / 逾期 / 待验收 / 负载条 / 最近进展，点击成员下钻到待办并高亮
+      - 组织树范围可点选（按部门线收窄）
+   2. 新增单位字典（4 类：设施中心 / 运维单位 / 质保单位 / 维保单位）与组织树 dept（parent_id + path）
+   3. 角色下拉升级为四类使用方（设施中心主管 · 周涛 / 运维单位工程师 · 李伟 / 质保单位工程师 · 王强 / 维保单位工程师 · 陈锋）
+   4. 补充演示数据（周涛派单 8 项，覆盖逾期 / 待验收 / 在办）
+  旧版保留为 运维综合管理平台_原型_v1_20261209.html；v2.0 存档为 _原型_v2_20261224.html
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -222,11 +225,12 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <aside class="sidebar">
   <div class="logo">
     <b>数据中心运维综合管理平台</b>
-    <span>DC Ops Platform · 交互原型 v2.0</span>
+    <span>DC Ops Platform · 交互原型 v2.1 · 团队看板</span>
   </div>
   <nav id="nav">
     <div class="nav-g">工作</div>
     <div class="nav-i on" data-v="dash"><span class="ic"></span>工作台</div>
+    <div class="nav-i" data-v="team"><span class="ic"></span>团队看板</div>
     <div class="nav-i" data-v="todo"><span class="ic"></span>我的待办<span style="margin-left:auto;font-size:10.5px;color:#767f8d" id="navTodo">0</span></div>
     <div class="nav-i" data-v="wo"><span class="ic"></span>工单中心</div>
     <div class="nav-i" data-v="meet"><span class="ic"></span>会议日程</div>
@@ -247,14 +251,16 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <main>
   <header>
     <h1 id="viewTitle">工作台</h1>
-    <div class="hsub">原型 v2.0 · 2026-12-24 · 数据为模拟</div>
+    <div class="hsub">原型 v2.1 · 2026-12-27 · 数据为模拟</div>
     <div class="grow"></div>
     <div class="roleselect">
       <span>当前角色</span>
       <select id="roleSel">
-        <option value="owner">甲方运维主管（可见全部）</option>
-        <option value="vendor">代维工程师（仅 A 栋）</option>
-        <option value="warranty">质保工程师（仅质保期内）</option>
+        <option value="owner">设施中心主管（可见全部）</option>
+        <option value="facility_manager">设施中心主管 · 周涛（团队看板）</option>
+        <option value="vendor">运维单位工程师 · 李伟</option>
+        <option value="warranty">质保单位工程师 · 王强</option>
+        <option value="maintenance">维保单位工程师 · 陈锋</option>
       </select>
     </div>
     <div class="uinfo">
@@ -324,6 +330,41 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ 团队看板 ============ -->
+  <section class="view" id="v-team">
+    <div class="note" style="margin-bottom:16px">
+      <b>本页定位：</b>主管的信息统一视图——把下属在办的事集中到一块，看总量、看逾期、看谁卡住。<b>两种口径可切换：</b>组织树＝按部门子树聚合（这个人属于哪条线就进哪个范围）；业务树＝按「我派的单」聚合（不管人在哪个单位，只要是我派的任务就计入）。口径定死，切换后 KPI、明细、下钻全部联动。
+    </div>
+
+    <div class="card">
+      <div class="filters" style="border-bottom:1px solid var(--bd)">
+        <span style="font-size:11.5px;color:var(--mu)">统计口径</span>
+        <div class="chip on" data-k="org">组织树 · 我的部门线</div>
+        <div class="chip" data-k="biz">业务树 · 我派的单</div>
+        <div class="sp" id="teamScope"></div>
+      </div>
+      <div class="cb p15">
+        <div id="teamTree"></div>
+      </div>
+    </div>
+
+    <div class="kpis" id="teamKpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+
+    <div class="card">
+      <div class="ch"><h2>按人明细</h2><span class="tagm" id="teamSub">点击数字下钻到该成员的事项</span></div>
+      <div class="cb"><table>
+        <thead><tr>
+          <th style="width:150px">成员</th><th style="width:150px">单位 / 部门</th>
+          <th style="width:70px">待办</th><th style="width:62px">逾期</th>
+          <th style="width:78px">待验收</th><th style="width:96px">负载</th><th>最近进展</th>
+        </tr></thead>
+        <tbody id="teamTbody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="note" id="teamNote"></div>
   </section>
 
   <!-- ============ 我的待办 ============ -->
@@ -606,6 +647,60 @@ const DATA=[
    {t:'12-04 08:12',who:'张明',act:'登记问题（施工质量）',note:'封闭门与机柜间隙 <b>8mm</b>，超安装规范 5mm，存在冷气旁通'},
    {t:'12-07 11:00',who:'李伟',act:'加装密封条并复测',note:'复测间隙 3mm，提交验收；附复测照片 2 张'}
   ]},
+ {id:'WO-20261207-021',title:'B栋 2F UPS-1 市电切换直通测试未按计划执行',type:'工单',pri:'高',status:'在办',cb:'周涛',
+  site:'B栋 2F 电力室',device:'UPS-1（华为 UPS5000）',project:'',who:'周涛',role:'facility_manager',
+  due:'2026-12-05',dueTag:'逾期',dt:'已推送',src:'巡检计划',
+  recs:[
+   {t:'12-05 09:00',who:'系统',act:'按巡检计划自动生成',note:'月度切换测试，逾期未执行将自动升级'},
+   {t:'12-06 10:00',who:'周涛',act:'已联系维保单位排期',note:'原厂备件未到，预计 12-09 进场'}
+  ]},
+ {id:'TK-20261207-012',title:'完成 C栋 机房一期 制冷冗余方案复核',type:'任务',pri:'中',status:'待验收',cb:'周涛',
+  site:'C栋',device:'—',project:'C栋 新建模块化机房（一期）',who:'孙立',role:'facility_engineer',
+  due:'2026-12-07',dueTag:'逾期',dt:'已推送',src:'项目拆解',
+  recs:[
+   {t:'12-03 09:00',who:'周涛',act:'由项目阶段拆解',note:'复核 N+1 制冷冷机配置与冷通道封闭方案'},
+   {t:'12-07 16:20',who:'孙立',act:'提交复核报告',note:'已上传方案 V1.2，待主管验收',hl:true}
+  ]},
+ {id:'IS-20261206-015',title:'A栋 3F 机柜 PDU 支路负载不均衡',type:'问题',pri:'中',status:'在办',cb:'周涛',
+  site:'A栋 3F 主机房',device:'PDU-3F-12',project:'A栋3F高密机柜扩容改造',who:'赵敏',role:'vendor',
+  due:'2026-12-06',dueTag:'逾期',dt:'已推送',src:'人工登记',
+  recs:[
+   {t:'12-06 08:40',who:'周涛',act:'登记问题（复核发现）',note:'同一机柜两路 PDU 负载差 <b>18%</b>，存在偏载风险',hl:true},
+   {t:'12-06 14:10',who:'赵敏',act:'现场核查',note:'确认 6 台机柜需重新分配供电支路'}
+  ]},
+ {id:'TK-20261208-004',title:'安排月末备件盘点（A栋 / B栋 / C栋）',type:'任务',pri:'中',status:'在办',cb:'周涛',
+  site:'三栋机房',device:'—',project:'',who:'孙立',role:'facility_engineer',
+  due:'2026-12-12',dueTag:'',dt:'已推送',src:'人工登记',
+  recs:[{t:'12-08 08:20',who:'周涛',act:'创建任务',note:'盘点 U 位余量、备件库存与易损件更换记录',hl:true}]
+ },
+ {id:'WO-20261206-014',title:'C栋 3F 新风口过滤网堵塞',type:'工单',pri:'中',status:'在办',cb:'周涛',
+  site:'C栋 3F 主机房',device:'CRAH-12（维谛 PEX4）',project:'',who:'何静',role:'facility_engineer',
+  due:'2026-12-09',dueTag:'',dt:'已推送',src:'DCIM告警',
+  recs:[
+   {t:'12-06 11:30',who:'系统',act:'由 DCIM 告警 AG-0812 自动生成',note:'滤网压差 <b>198Pa</b>，阈值 180Pa'},
+   {t:'12-07 08:50',who:'何静',act:'到场检查',note:'滤网积灰严重，需更换新滤网'}
+  ]},
+ {id:'IS-20261205-009',title:'B栋 2F 消防气瓶压力偏低（维保巡检发现）',type:'问题',pri:'高',status:'在办',cb:'周涛',
+  site:'B栋 2F 电力室',device:'七氟丙烷钢瓶',project:'',who:'陈锋',role:'maintenance',
+  due:'2026-12-05',dueTag:'逾期',dt:'已推送',src:'巡检计划',
+  recs:[
+   {t:'12-05 14:00',who:'陈锋',act:'巡检发现异常',note:'压力 <b>3.8MPa</b>，低于 4.2MPa 允许下限',hl:true},
+   {t:'12-06 09:30',who:'陈锋',act:'联系充装单位',note:'已排期 12-10 上门充装'}
+  ]},
+ {id:'TK-20261206-009',title:'整理 11 月 巡检报告并归档',type:'任务',pri:'低',status:'待验收',cb:'周涛',
+  site:'三栋机房',device:'—',project:'',who:'陈锋',role:'maintenance',
+  due:'2026-12-06',dueTag:'',dt:'已推送',src:'巡检计划',
+  recs:[
+   {t:'12-06 10:00',who:'陈锋',act:'提交 11 月巡检报告',note:'含 32 项检查点，异常 2 项已闭环'},
+   {t:'12-07 09:30',who:'陈锋',act:'补充佐证附件',note:'上传现场照片 6 张'}
+  ]},
+ {id:'IS-20261207-018',title:'维保单位维保到位率低于约定（11 月）',type:'问题',pri:'中',status:'在办',cb:'周涛',
+  site:'—',device:'—',project:'',who:'周涛',role:'facility_manager',
+  due:'2026-12-04',dueTag:'逾期',dt:'未推送',src:'人工登记',
+  recs:[
+   {t:'12-04 15:00',who:'周涛',act:'登记问题',note:'11 月维保到场 <b>7 次 / 约定 12 次</b>，缺口 5 次',hl:true},
+   {t:'12-05 09:10',who:'周涛',act:'约谈维保单位',note:'要求 12-10 前提交整改计划'}
+  ]},
  {id:'TK-20261208-002',title:'A栋 3F 新增 12 台机柜上架前的电力与制冷容量核算',type:'任务',pri:'中',status:'在办',
   site:'A栋 3F 主机房',device:'—',project:'A栋3F高密机柜扩容改造',who:'张明',role:'owner',
   due:'2026-12-10',dueTag:'',dt:'已推送',src:'项目拆解',
@@ -686,8 +781,45 @@ const DINGLOG=[
  {t:'12-07 14:02',c:'日程',txt:'B栋 UPS 割接方案评审（12-10 14:00）',who:'3 人',r:'失败',err:'40056 · 日历写权限未开通'}
 ];
 
+/* ================= 组织：单位字典（4 类，可扩展）与组织树 ================= */
+const UNITS=[
+ {id:'facility_center',name:'设施中心',short:'设施',builtin:true},
+ {id:'ops_vendor',name:'运维单位',short:'运维',builtin:true},
+ {id:'warranty_vendor',name:'质保单位',short:'质保',builtin:true},
+ {id:'maintenance_vendor',name:'维保单位',short:'维保',builtin:true}
+];
+/* dept：parent_id 自关联 + path 物化路径（/1/4/，子树用前缀匹配）+ leader_id + unit_id */
+const DEPTS=[
+ {id:1,parent:null,name:'设施中心',leader:'周涛',unit:'facility_center',path:'/1/'},
+ {id:2,parent:1,name:'运维支持部',leader:'张明',unit:'facility_center',path:'/1/2/'},
+ {id:3,parent:2,name:'A栋运维组',leader:'李伟',unit:'facility_center',path:'/1/2/3/'},
+ {id:4,parent:3,name:'空调与制冷',leader:'赵敏',unit:'facility_center',path:'/1/2/3/4/'},
+ {id:5,parent:2,name:'B栋运维组',leader:'孙立',unit:'facility_center',path:'/1/2/5/'},
+ {id:6,parent:null,name:'运维单位 · 中电维护',leader:'吴磊',unit:'ops_vendor',path:'/6/'},
+ {id:7,parent:6,name:'A栋现场组',leader:'刘洋',unit:'ops_vendor',path:'/6/7/'},
+ {id:8,parent:null,name:'质保单位 · 原厂质保',leader:'王强',unit:'warranty_vendor',path:'/8/'},
+ {id:9,parent:null,name:'维保单位 · 华东维保',leader:'陈锋',unit:'maintenance_vendor',path:'/9/'}
+];
+/* 人员：dept_id 挂组织树；每个在办事项的 assignees 生成一条「我的待办」 */
+const PEOPLE=[
+ {id:'p1',name:'张明',av:'张',unit:'facility_center',dept:2,role:'owner',title:'甲方运维主管'},
+ {id:'p2',name:'李伟',av:'李',unit:'ops_vendor',dept:7,role:'vendor',title:'运维单位工程师'},
+ {id:'p3',name:'王强',av:'王',unit:'warranty_vendor',dept:8,role:'warranty',title:'质保单位工程师'},
+ {id:'p4',name:'赵敏',av:'赵',unit:'ops_vendor',dept:7,role:'vendor',title:'运维单位工程师'},
+ {id:'p5',name:'周涛',av:'周',unit:'facility_center',dept:1,role:'facility_manager',title:'设施中心主管'},
+ {id:'p6',name:'孙立',av:'孙',unit:'facility_center',dept:5,role:'facility_engineer',title:'设施中心运维工程师'},
+ {id:'p7',name:'吴磊',av:'吴',unit:'ops_vendor',dept:6,role:'vendor',title:'运维单位工程师'},
+ {id:'p8',name:'刘洋',av:'刘',unit:'ops_vendor',dept:7,role:'vendor',title:'运维单位工程师'},
+ {id:'p9',name:'陈锋',av:'陈',unit:'maintenance_vendor',dept:9,role:'maintenance',title:'维保单位工程师'},
+ {id:'p10',name:'郑洁',av:'郑',unit:'facility_center',dept:3,role:'facility_engineer',title:'设施中心运维工程师'},
+ {id:'p11',name:'何静',av:'何',unit:'facility_center',dept:4,role:'facility_engineer',title:'设施中心运维工程师'},
+ {id:'p12',name:'马涛',av:'马',unit:'ops_vendor',dept:7,role:'vendor',title:'运维单位工程师'},
+ {id:'p13',name:'许文',av:'许',unit:'warranty_vendor',dept:8,role:'warranty',title:'质保单位工程师'}
+];
+
 /* ================= 状态 ================= */
 let role='owner', curFilter='all', curItem=null;
+let teamKpi='all', teamDrill='', teamScopeId='', teamTree='org', dataVer=0;
 
 const $=id=>document.getElementById(id);
 const isLate=i=>i.dueTag==='逾期';
@@ -699,7 +831,7 @@ function today(){
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
 /* ================= 视图切换 ================= */
-const TITLES={dash:'工作台',todo:'我的待办',wo:'工单中心',meet:'会议日程',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
+const TITLES={dash:'工作台',team:'团队看板',todo:'我的待办',wo:'工单中心',meet:'会议日程',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
 function go(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
   $('v-'+v).classList.add('on');
@@ -811,8 +943,8 @@ function myAssigneeRow(i){
   return i.assignees.find(a=>a.who===myAssigneeName())||null;
 }
 function visible(){
-  if(role==='owner') return DATA;
-  /* 代维/质保：自己的单 + 自己是参与人的单 */
+  if(role==='owner'||role==='facility_manager') return DATA;   /* 主管可见全部 */
+  /* 工程师：自己的单 + 自己是参与人的单 */
   return DATA.filter(i=>i.role===role || (i.assignees&&i.assignees.some(a=>a.who===myAssigneeName())));
 }
 function renderTodo(){
@@ -1210,6 +1342,141 @@ function finishMine(itemId,assigneeId){
   toast(a.who+' 的工序已完成，进度 '+it.assignees.filter(x=>x.st==='已完成').length+'/'+it.assignees.length);
 }
 
+/* 原型内角色集：在 ROLES 基础上补四类使用方角色 */
+Object.assign(ROLES,{
+  facility_manager:{name:'周涛',title:'设施中心主管',av:'周'},
+  facility_engineer:{name:'孙立',title:'设施中心运维工程师',av:'孙'},
+  vendor:{name:'李伟',title:'运维单位工程师',av:'李'},
+  warranty:{name:'王强',title:'质保单位工程师',av:'王'},
+  maintenance:{name:'陈锋',title:'维保单位工程师',av:'陈'}
+});
+
+/* ================= 渲染：团队看板 ================= */
+function isOpen(i){return i.status!=='已闭环'&&i.status!=='已销项';}
+function deptKids(id){return DEPTS.filter(d=>d.parent===id);}
+function deptName(id){const d=DEPTS.find(x=>x.id===id);return d?d.name:'';}
+function unitName(id){const u=UNITS.find(x=>x.id===id);return u?u.name:'';}
+function visiblePeople(){
+  const r=role==='owner'?'facility_manager':role;
+  return r==='facility_manager'?PEOPLE:PEOPLE.filter(p=>p.role===r);
+}
+/* 组织树：范围内的人（按 dept.path 前缀） */
+function scopePeople(scopeId){
+  const scope=DEPTS.find(d=>d.id===scopeId); if(!scope) return [];
+  return PEOPLE.filter(p=>{const d=DEPTS.find(x=>x.id===p.dept);return d&&d.path.startsWith(scope.path);});
+}
+function teamWorkItems(kind,scopeId){
+  const vis=visible();
+  if(kind==='org'){
+    const names=scopePeople(scopeId).map(p=>p.name);
+    return vis.filter(i=>isOpen(i)&&(names.includes(i.who)||(i.assignees&&i.assignees.some(a=>names.includes(a.who)))));
+  }
+  /* 业务树：created_by = 当前主管，即「我派的单」 */
+  const me=ROLES[role].name;
+  return vis.filter(i=>isOpen(i)&&(i.cb||i.who)===me);
+}
+function renderTeam(){
+  const vis=visiblePeople();
+  const kind=teamTree;
+  const me=PEOPLE.find(p=>p.name===ROLES[role].name)||vis[0]||PEOPLE[0];
+  /* 默认范围 */
+  if(!teamScopeId||!DEPTS.some(d=>d.id===teamScopeId)||kind==='biz') teamScopeId=kind==='org'?(me.dept||1):1;
+  /* 切换 chip */
+  document.querySelectorAll('#v-team .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===teamTree));
+  $('teamScope').textContent=kind==='org'
+    ?'范围：'+deptName(teamScopeId)+' 及下级'
+    :'范围：'+ROLES[role].name+' 派出的全部事项';
+  /* 组织树 */
+  if(kind==='org'){
+    let h='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">';
+    function tree(id,dep){
+      const d=DEPTS.find(x=>x.id===id); if(!d) return;
+      h+=`<span class="bd ${d.id===teamScopeId?'b-ac':'b-gy'}" style="cursor:pointer;white-space:nowrap;font-size:${11.5-dep*0.4}px" onclick="setTeamScope(${d.id})">${esc(d.name)}</span>`;
+      deptKids(id).forEach(k=>tree(k.id,dep+1));
+    }
+    tree(me.dept||1,0);
+    h+='</div>';
+    $('teamTree').innerHTML=h;
+  }else{
+    $('teamTree').innerHTML=`<div style="font-size:11.5px;color:var(--mu)">业务树按「派单人」聚合：以下事项均为 <b style="color:#1f2329">${esc(ROLES[role].name)}</b> 派出的工单 / 任务 / 问题，不按人员所属单位切分。</div>`;
+  }
+  /* 聚合 */
+  const items=teamWorkItems(kind,teamScopeId);
+  const pool=kind==='org'?scopePeople(teamScopeId):vis;
+  const rows=pool.map(p=>{
+    const mine=items.filter(i=>i.who===p.name||(i.assignees&&i.assignees.some(a=>a.who===p.name)));
+    const open=mine.filter(isOpen);
+    const late=open.filter(isLate).length;
+    const wait=open.filter(i=>i.status==='待验收').length;
+    return {p,open:open.length,total:mine.length,late,wait,last:lastProgress(p.name)};
+  }).filter(x=>x.total>0||kind==='org');
+  rows.sort((a,b)=>b.open-a.open||b.late-a.late);
+  const openAll=items.length;
+  const lateAll=items.filter(isLate).length;
+  const waitAll=items.filter(i=>i.status==='待验收').length;
+  const closedAll=visible().filter(i=>!isOpen(i)&&(kind==='biz'?i.who===ROLES[role].name:true)).length;
+  const rate=openAll+closedAll?Math.round(closedAll/(openAll+closedAll)*100):0;
+  const members=rows.filter(r=>r.total>0).length;
+  /* KPI（可下钻） */
+  const kpi=(k,lb,vl,ft,cls)=>`<div class="kpi ${cls||''} ${teamKpi===k?'on':''}" style="${teamKpi===k?'outline:2px solid var(--ac);outline-offset:-1px':''}" onclick="setTeamKpi('${k}')"><div class="lb">${lb}</div><div class="vl">${vl}</div><div class="ft">${ft}</div></div>`;
+  $('teamKpis').innerHTML=
+    kpi('all','未闭环事项',openAll,kind==='biz'?'我派的单 · 未闭环':'组织树范围 · 未闭环',openAll?'':'')+
+    kpi('late','逾期',lateAll,'超过截止时间')+
+    kpi('wait','待验收',waitAll,'等待主管验收')+
+    kpi('closed','完成率',rate+'%','已闭环 '+closedAll+' 项')+
+    kpi('people','参与人数',members,'本范围有事项的人');
+  /* 明细表 */
+  $('teamTbody').innerHTML=rows.map(r=>{
+    const load=Math.min(100,Math.round(r.open/rows.reduce((a,b)=>Math.max(a,b.open),1)*100));
+    return `<tr onclick="drillTeam('${r.p.name}')">
+      <td><div style="display:flex;align-items:center;gap:8px"><span class="ava" style="width:24px;height:24px;font-size:11px">${esc(r.p.av)}</span><div><div class="tt">${esc(r.p.name)}</div><div class="tm"><span>${esc(r.p.title)}</span></div></div></div></td>
+      <td><div style="font-size:12px">${esc(unitName(r.p.unit))}</div><div class="tm"><span>${esc(deptName(r.p.dept))}</span></div></td>
+      <td><b style="font-size:14px">${r.open}</b></td>
+      <td class="${r.late?'due-late':''}">${r.late||'—'}</td>
+      <td>${r.wait||'—'}</td>
+      <td><div style="width:80px;height:5px;background:#eef0f2;border-radius:3px;overflow:hidden"><div style="width:${load}%;height:100%;background:${load>66?'#d93f3f':load>33?'#d48806':'#1668dc'}"></div></div></td>
+      <td style="font-size:11.5px;color:var(--mu)">${esc(r.last)}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="padding:26px;text-align:center;color:#9aa1ac">该范围下暂无事项</td></tr>';
+  $('teamSub').textContent=`共 ${openAll} 项未闭环 · 涉及 ${members} 人 · 点击成员下钻`;
+  $('teamNote').innerHTML=`<b>口径说明：</b>组织树＝按 <code>dept</code> 子树的物化路径 <code>path</code> 前缀聚合（<code>/1/2/</code> 含下级），一个人只在其所属单位与部门线内计入；业务树＝按 <code>work_item.created_by</code>（派单人）聚合，「我派的单」不管承接人在哪个单位都算。切换口径后 KPI 与明细同步变化。<b>越权边界（软约束·V3-16）：</b>非主管角色只能看到所属部门线内的人，越出范围一律 403。原型中演示主管视角，故范围外的单位看不到。`;
+}
+function lastProgress(name){
+  const it=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项'&&(i.who===name||(i.assignees&&i.assignees.some(a=>a.who===name))))
+    .sort((a,b)=>b.due.localeCompare(a.due))[0];
+  if(!it) return '—';
+  return it.title.slice(0,18)+(it.title.length>18?'…':'');
+}
+function setTeamKpi(k){
+  teamKpi=teamKpi===k?'all':k;
+  if(teamKpi==='people') teamDrill='';
+  renderTeam();
+  if(teamKpi!=='all') toast('已按「'+({late:'逾期',wait:'待验收',closed:'已闭环',people:'参与人数'}[teamKpi]||'')+'」筛选，点击成员下钻');
+}
+function setTeamScope(id){teamScopeId=id;renderTeam();}
+function drillTeam(name){
+  const items=visible().filter(i=>i.status!=='已闭环'&&i.status!=='已销项'&&(i.who===name||(i.assignees&&i.assignees.some(a=>a.who===name))));
+  if(!items.length){toast(name+' 当前没有未闭环事项');return;}
+  teamDrill=name;
+  toast(name+'：未闭环 '+items.length+' 项（逾期 '+items.filter(isLate).length+'），明细见待办列表');
+  const ids=items.map(i=>i.id);
+  curFilter='all';
+  renderTodo();
+  /* 跳到我的待办并高亮该成员的事项 */
+  go('todo');
+  setTimeout(()=>{
+    document.querySelectorAll('#todoTbody tr').forEach(tr=>{
+      const tid=tr.querySelector('.tid');
+      if(tid&&ids.includes(tid.textContent.trim())) tr.style.background='#fffbe6';
+    });
+  },50);
+}
+document.querySelectorAll('#v-team .chip').forEach(c=>c.onclick=()=>{
+  teamTree=c.dataset.k; teamKpi='all'; teamScopeId='';
+  renderTeam();
+  toast('已切换统计口径：'+(teamTree==='org'?'组织树（按部门子树）':'业务树（我派的单）'));
+});
+
 /* ================= toast ================= */
 let tTimer;
 function toast(msg){
@@ -1224,6 +1491,7 @@ function renderAll(){
   renderKPI(); renderDashTodo(); renderTodo(); renderWO(); renderIssue();
   renderAlarm(); renderDashAlarm(); renderGantt(); renderProjList();
   renderMeet(); renderDashProj(); renderPhone(); renderDD();
+  renderTeam();
   renderWeather(); renderWeatherSet();
 }
 renderAll();
