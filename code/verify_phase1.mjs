@@ -115,8 +115,10 @@ const ryLogin = await encryptedPost('/auth/login', {
   username: 'test1', password: 'admin123', grantType: 'password',
   clientId: CLIENT_ID, tenantId: '000000', code: '', uuid: ''
 });
+let test1Token = null;
 if (ryLogin.json?.code === 200 && ryLogin.json?.data?.access_token) {
   const ryToken = ryLogin.json.data.access_token;
+  test1Token = ryToken;
   const ryAdd = await plain('POST', '/mowork/unit', ryToken, { code: 'should_fail', name: '越权单位', sort: 1 });
   check('普通账号新增单位被拒（无权限）', ryAdd.json?.code !== 200, `code=${ryAdd.json?.code} msg=${ryAdd.json?.msg}`);
   const ryList = await plain('GET', '/mowork/unit/list', ryToken);
@@ -124,6 +126,40 @@ if (ryLogin.json?.code === 200 && ryLogin.json?.data?.access_token) {
 } else {
   check('普通账号 test1 登录', false, JSON.stringify(ryLogin.json?.msg));
 }
+
+
+// 14. 成员通讯录：钉钉状态 + 同步 + 校验
+r = await plain('GET', '/mowork/member/dingtalk/status', token);
+const dingConfigured = r.json?.data?.configured === true;
+check('钉钉应用已配置', dingConfigured, `configured=${r.json?.data?.configured}`);
+
+if (dingConfigured) {
+  r = await plain('POST', '/mowork/member/sync', token, {});
+  const sd = r.json?.data || {};
+  check('钉钉通讯录同步成功', r.json?.code === 200 && (sd.total || 0) > 0, JSON.stringify(sd));
+  r = await plain('GET', '/mowork/member/list', token);
+  const members = r.json?.data || [];
+  check('member 表有成员', members.length > 0, `count=${members.length}`);
+  const m0 = members[0] || {};
+  check('成员字段完整（姓名/userid/unionid/部门）', !!m0.name && !!m0.dingtalkUserid && !!m0.unionid && !!m0.dept,
+    `name=${m0.name} uid=${m0.dingtalkUserid} dept=${m0.dept} title=${m0.title === null ? '(钉钉未下发)' : m0.title}`);
+  // 单位标注：把第一个成员 unitId 改为运维单位再还原
+  const opsUnit = units.find(u => u.code === 'ops_vendor');
+  r = await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: opsUnit?.id, role: 3, status: 1 });
+  const after = await plain('GET', `/mowork/member/${m0.id}`, token);
+  check('成员单位可标注落库', r.json?.code === 200 && after.json?.data?.unitId === opsUnit?.id, `unitName=${after.json?.data?.unitName}`);
+  await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: units.find(u => u.code === 'facility_center')?.id, role: 3, status: 1 });
+}
+
+// 15. 钉钉免登：假 authCode 被拒 / 未认领提示
+r = await plain('GET', '/mowork/member/list', test1Token);
+check('普通账号查成员被拒（无 mowork:member:list）', r.json?.code !== 200, `code=${r.json?.code} msg=${r.json?.msg}`);
+
+r = await encryptedPost('/auth/login', { clientId: CLIENT_ID, tenantId: '000000', grantType: 'dingtalk', code: 'fake-code', uuid: '' });
+check('钉钉免登假 authCode 被拒', r.json?.code !== 200, `code=${r.json?.code} msg=${r.json?.msg}`);
+
+r = await encryptedPost('/auth/login', { clientId: CLIENT_ID, tenantId: '000000', grantType: 'dingtalk', code: '', uuid: '', dingtalkUserid: '__not_exist__' });
+check('钉钉免登未认领用户被拒', r.json?.code !== 200 && /未认领/.test(r.json?.msg || ''), `msg=${r.json?.msg}`);
 
 // 汇总
 const fails = out.filter(x => x.startsWith('FAIL')).length;
