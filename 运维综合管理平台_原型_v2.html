@@ -1,14 +1,14 @@
 <!--
-  数据中心运维综合管理平台 · 交互原型 v2.1（2026-12-27）
-  本版改动（在 v2.0 基础上）：
-   1. 新增「团队看板」页（导航「工作」组第 2 项）：
-      - 组织树 / 业务树 两种统计口径可切换（组织树＝按 dept.path 子树聚合；业务树＝我派的单 created_by）
-      - KPI：未闭环 / 逾期 / 待验收 / 完成率 / 参与人数（可点选下钻）
-      - 按人明细表：待办数 / 逾期 / 待验收 / 负载条 / 最近进展，点击成员下钻到待办并高亮
-      - 组织树范围可点选（按部门线收窄）
-   2. 新增单位字典（4 类：设施中心 / 运维单位 / 质保单位 / 维保单位）与组织树 dept（parent_id + path）
-   3. 角色下拉升级为四类使用方（设施中心主管 · 周涛 / 运维单位工程师 · 李伟 / 质保单位工程师 · 王强 / 维保单位工程师 · 陈锋）
-   4. 补充演示数据（周涛派单 8 项，覆盖逾期 / 待验收 / 在办）
+  数据中心运维综合管理平台 · 交互原型 v2.2（2026-12-27）
+  本版改动：
+   1. 新增「工作日志」页（导航「工作」组 · 会议日程之后）：
+      - 系统事项自动记录（source=auto）+ 手动添加（source=manual，本人可删）
+      - 顶部「今日 / 本周 / 本月」一键生成总结（默认纯规则模板，不调外部模型）
+      - 「⚙ 总结设置」用户自配大模型（Base URL / 模型名 / API Key，Key 只存后端；失败自动降级）
+      - 总结可编辑、保存修订（revision 每保存一次 +1，历史版本只读保留）
+      - 归属默认个人
+   2. 团队看板移入一级栏目「团队」（项目后、监控前），下挂二级「团队看板」
+   3. 单位字典 4 类 + 组织树 dept + 四类使用方角色
   旧版保留为 运维综合管理平台_原型_v1_20261209.html；v2.0 存档为 _原型_v2_20261224.html
 -->
 <!DOCTYPE html>
@@ -225,7 +225,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <aside class="sidebar">
   <div class="logo">
     <b>数据中心运维综合管理平台</b>
-    <span>DC Ops Platform · 交互原型 v2.1 · 团队看板</span>
+    <span>DC Ops Platform · 交互原型 v2.2 · 工作日志</span>
   </div>
   <nav id="nav">
     <div class="nav-g">工作</div>
@@ -233,6 +233,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
     <div class="nav-i" data-v="todo"><span class="ic"></span>我的待办<span style="margin-left:auto;font-size:10.5px;color:#767f8d" id="navTodo">0</span></div>
     <div class="nav-i" data-v="wo"><span class="ic"></span>工单中心</div>
     <div class="nav-i" data-v="meet"><span class="ic"></span>会议日程</div>
+    <div class="nav-i" data-v="log"><span class="ic"></span>工作日志</div>
     <div class="nav-g">项目</div>
     <div class="nav-i" data-v="proj"><span class="ic"></span>在建项目</div>
     <div class="nav-i" data-v="issue"><span class="ic"></span>问题销项</div>
@@ -252,7 +253,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <main>
   <header>
     <h1 id="viewTitle">工作台</h1>
-    <div class="hsub">原型 v2.1 · 2026-12-27 · 数据为模拟</div>
+    <div class="hsub">原型 v2.2 · 2026-12-27 · 数据为模拟</div>
     <div class="grow"></div>
     <div class="roleselect">
       <span>当前角色</span>
@@ -452,6 +453,53 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ 工作日志 ============ -->
+  <section class="view" id="v-log">
+    <div class="note" style="margin-bottom:16px">
+      <b>本页定位：</b>复盘视图。<b>系统事项自动记录</b>（派单 / 接单 / 处理 / 验收 / 销项 / 会议转待办 / DCIM 转单，动作发生时自动进日志）＋<b>手动添加</b>补一句。顶部一键生成当日 / 当周 / 当月总结：默认<b>纯规则模板</b>（不调外部模型，内网可用）；配了大模型才走大模型，失败自动降级。归属默认个人，日志只读引用事项留痕，不复制数据。
+    </div>
+
+    <div class="card">
+      <div class="filters" style="border-bottom:1px solid var(--bd)">
+        <span style="font-size:11.5px;color:var(--mu)">周期</span>
+        <div class="chip on" data-k="day">今日</div>
+        <div class="chip" data-k="week">本周</div>
+        <div class="chip" data-k="month">本月</div>
+        <div class="sp" id="logRange"></div>
+        <button class="pri" onclick="doGenSummary()">⚡ 一键生成总结</button>
+        <button onclick="openLogManual()">+ 手动添加</button>
+      </div>
+      <div class="filters">
+        <span style="font-size:11.5px;color:var(--mu)">来源</span>
+        <div class="chip on" data-f="all">全部</div>
+        <div class="chip" data-f="auto">系统自动</div>
+        <div class="chip" data-f="manual">手动</div>
+        <div class="sp" id="logCount"></div>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="ch"><h2>日志条目</h2><span class="tagm" id="logSub">自动 + 手动混排</span></div>
+        <div class="cb p15" id="logList"></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><h2>总结</h2><span class="tagm" id="sumSub">未生成</span>
+          <div class="sp"></div>
+          <button onclick="openLlmCfg()">⚙ 总结设置</button>
+        </div>
+        <div class="cb p15">
+          <div id="sumBox"><div class="note">点「⚡ 一键生成总结」按当前周期生成草稿；生成前不入库，改完点「保存修订」才落库，revision 每保存一次 +1。</div></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" id="sumOps"></div>
+          <div id="sumHist"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note" id="logNote"></div>
   </section>
 
   <!-- ============ 问题销项（建设期） ============ -->
@@ -818,6 +866,31 @@ const PEOPLE=[
  {id:'p13',name:'许文',av:'许',unit:'warranty_vendor',dept:8,role:'warranty',title:'质保单位工程师'}
 ];
 
+/* ================= 工作日志（§8.5） ================= */
+/* 日志条目：auto = 系统事项动作自动记录；manual = 手动添加 */
+const LOG_ENTRIES=[
+ {id:'l1',date:'2026-12-08',t:'09:11',source:'auto',who:'张明',item:'WO-20261208-004',title:'由 DCIM 告警 AG-0911 自动生成工单 CRAH-07 回风温度高',text:'回风温度 27.8℃，阈值 26℃，持续 12 分钟；已派给运维单位现场排查'},
+ {id:'l2',date:'2026-12-08',t:'09:40',source:'auto',who:'李伟',item:'WO-20261208-004',title:'接单并到场排查 CRAH-07',text:'检查发现 3F 冷通道封闭门未关严，已复位；安排复测温湿度'},
+ {id:'l3',date:'2026-12-08',t:'10:20',source:'auto',who:'李伟',item:'WO-20261208-004',title:'完成分工「现场排查 CRAH-07 机组」',text:'清理回风滤网、复位冷通道封闭门；回风温度回落至 24.6℃'},
+ {id:'l4',date:'2026-12-08',t:'11:05',source:'auto',who:'张明',item:'WO-20261208-004',title:'完成分工「复核送风温度设定值」',text:'设定值 22℃ 正常，已确认非设定漂移'},
+ {id:'l5',date:'2026-12-08',t:'11:30',source:'manual',who:'张明',item:'',title:'下午例会：确认 A 栋改造项目施工周计划',text:'与施工方确认 3F 扩容施工窗口，要求周二前提交停电割接方案'},
+ {id:'l6',date:'2026-12-07',t:'14:20',source:'auto',who:'李伟',item:'WO-20261207-018',title:'由 DCIM 告警 AG-0874 自动生成工单 UPS-2 电池单体电压低',text:'#12 单体电压 2.08V，低于告警线 2.10V'},
+ {id:'l7',date:'2026-12-07',t:'15:05',source:'auto',who:'李伟',item:'WO-20261207-018',title:'现场检测确认单体老化，申请更换备件',text:'已联系备件库，预计次日到货'},
+ {id:'l8',date:'2026-12-08',t:'08:30',source:'auto',who:'李伟',item:'WO-20261207-018',title:'更换完成，提交验收',text:'上传佐证 3 张，单体电压恢复正常 2.13V'},
+ {id:'l9',date:'2026-12-06',t:'10:02',source:'auto',who:'李伟',item:'WO-20261206-011',title:'由 DCIM 告警 AG-0790 自动生成工单 TH-22 数据跳变',text:'读数在 18~31℃ 间跳变，疑似接触不良'},
+ {id:'l10',date:'2026-12-06',t:'17:00',source:'auto',who:'张明',item:'WO-20261206-011',title:'验收通过并销项 TH-22 数据跳变',text:'紧固接线端子后连续 2 小时数据平稳，附曲线截图'},
+ {id:'l11',date:'2026-12-08',t:'09:00',source:'auto',who:'张明',item:'TK-20261208-002',title:'由项目阶段自动拆解任务「机柜上架前容量核算」',text:'需核对 PDU 余量、冷通道送风量、机柜承重'},
+ {id:'l12',date:'2026-12-05',t:'15:00',source:'auto',who:'张明',item:'ME-20261205-005',title:'会议「A栋 CRAH-07 高温问题专题会」召开',text:'会议决议转待办 3 项，分别派给李伟 / 王强'},
+ {id:'l13',date:'2026-12-08',t:'08:00',source:'manual',who:'张明',item:'',title:'晨会：B 栋 UPS 割接方案评审准备',text:'整理割接窗口、影响范围、回退预案，发王强确认'},
+ {id:'l14',date:'2026-12-05',t:'16:40',source:'auto',who:'张明',item:'IS-20261205-003',title:'登记问题「B栋 2F 配电柜 A 路断路器频繁跳闸」',text:'近 30 天累计跳闸 4 次，均在负荷 78% 左右；判定质保期内'},
+ {id:'l15',date:'2026-12-07',t:'11:00',source:'auto',who:'李伟',item:'IS-20261204-007',title:'完成「冷通道封闭门加装密封条并复测」',text:'复测间隙 3mm，提交验收；附复测照片 2 张'},
+ {id:'l16',date:'2026-12-05',t:'11:20',source:'manual',who:'张明',item:'',title:'值班交接：3F 高温告警跟踪记录补充',text:'交班时提醒下一班关注 CRAH-07 回风温度趋势，每小时看一次'}
+];
+/* 总结版本：同 (owner, kind, periodKey) 多行 = 多版本；未保存的生成草稿不入库 */
+const LOG_SUMMARY=[];
+let logPeriod='day', logSrc='all', logDraft=null, logDraftBy='rule';
+let LLM={enabled:false, provider:'deepseek', baseUrl:'https://api.deepseek.com', model:'deepseek-chat', apiKey:''};
+
 /* ================= 状态 ================= */
 let role='owner', curFilter='all', curItem=null;
 let teamKpi='all', teamDrill='', teamScopeId='', teamTree='org', dataVer=0;
@@ -832,7 +905,7 @@ function today(){
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
 /* ================= 视图切换 ================= */
-const TITLES={dash:'工作台',team:'团队看板',todo:'我的待办',wo:'工单中心',meet:'会议日程',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
+const TITLES={dash:'工作台',team:'团队看板',todo:'我的待办',wo:'工单中心',meet:'会议日程',log:'工作日志',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
 function go(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
   $('v-'+v).classList.add('on');
@@ -1478,6 +1551,215 @@ document.querySelectorAll('#v-team .chip').forEach(c=>c.onclick=()=>{
   toast('已切换统计口径：'+(teamTree==='org'?'组织树（按部门子树）':'业务树（我派的单）'));
 });
 
+/* ================= 渲染：工作日志 ================= */
+function logPeriodDates(kind){
+  /* 原型固定日 2026-12-08（周二）；本周=12-07~12-13（周一→周日）；本月=12-01~12-31 */
+  if(kind==='day') return ['2026-12-08','2026-12-08'];
+  if(kind==='week') return ['2026-12-07','2026-12-13'];
+  return ['2026-12-01','2026-12-31'];
+}
+function logPeriodKey(kind){
+  if(kind==='day') return '2026-12-08';
+  if(kind==='week') return '2026-W50';
+  return '2026-12';
+}
+function logEntriesFiltered(){
+  const [a,b]=logPeriodDates(logPeriod);
+  let v=LOG_ENTRIES.filter(e=>e.date>=a&&e.date<=b);
+  if(logSrc!=='all') v=v.filter(e=>e.source===logSrc);
+  return v.sort((x,y)=>(y.date+y.t).localeCompare(x.date+x.t));
+}
+function renderLog(){
+  document.querySelectorAll('#v-log .chip').forEach(c=>{
+    if(c.dataset.k) c.classList.toggle('on',c.dataset.k===logPeriod);
+    if(c.dataset.f) c.classList.toggle('on',c.dataset.f===logSrc);
+  });
+  const [a,b]=logPeriodDates(logPeriod);
+  const lab=logPeriod==='day'?'今日（2026-12-08）':logPeriod==='week'?'本周（12-07 ~ 12-13）':'本月（12 月）';
+  $('logRange').textContent=lab;
+  const all=logEntriesFiltered();
+  const autoN=LOG_ENTRIES.filter(e=>e.date>=a&&e.date<=b&&e.source==='auto').length;
+  $('logCount').textContent=`共 ${all.length} 条 · 自动 ${autoN} · 手动 ${all.length-autoN} · 归属：我（张明）`;
+  $('logSub').textContent=`${lab} · 自动 ${autoN} / 手动 ${all.length-autoN}`;
+  $('logList').innerHTML=all.length?`<div class="tl">${all.map(e=>`
+    <div class="tl-i ${e.source==='auto'?'hl':''}">
+      <div class="tl-d" style="${e.source!=='auto'?'border-color:#d48806;background:#fff':''}"></div>
+      <div class="tl-b">
+        <div class="tl-h">
+          <span class="bd ${e.source==='auto'?'b-ac':'b-am'}">${e.source==='auto'?'系统自动':'手动'}</span>
+          <span style="font-size:11px;color:var(--mu)">${e.date.slice(5)} ${e.t}</span>
+          <span style="font-size:11.5px;color:var(--mu)">${esc(e.who)}</span>
+          ${e.item?`<span class="tid" style="font-size:11px">${e.item}</span>`:''}
+          ${e.source==='manual'?`<span class="lnk" style="margin-left:auto;font-size:11px;color:#d93f3f;cursor:pointer" onclick="delLog('${e.id}')">删除</span>`:''}
+        </div>
+        <div style="font-size:12.5px;font-weight:500;margin-top:3px">${esc(e.title)}</div>
+        <div class="tl-n">${esc(e.text)}</div>
+      </div>
+    </div>`).join('')}</div>`:'<div class="note">该周期暂无日志条目</div>';
+  $('logNote').innerHTML=`<b>口径说明：</b>① <code>source=auto</code> 由事项动作（派单/接单/处理/验收/销项/会议转待办/DCIM 转单）自动写入，同人同日同事项只记一条；<code>source=manual</code> 为手输，仅本人可删。② 总结默认<b>纯规则模板</b>（不调外部模型）；在「⚙ 总结设置」里自行配置 Base URL / 模型名 / API Key 后才可用大模型，失败自动降级并在总结上标注。③ 归属默认<b>个人</b>，他人直接调接口取我的日志 403。<b>发送范围：</b>请求体只含本周期日志文本，不含密码/密钥/系统配置。`;
+  renderSummary();
+}
+function setLogPeriod(k){logPeriod=k;logDraft=null;renderLog();}
+function setLogSrc(f){logSrc=f;renderLog();}
+function delLog(id){
+  const e=LOG_ENTRIES.find(x=>x.id===id);
+  if(!e||e.source!=='manual'){toast('系统自动记录不可删除');return;}
+  const i=LOG_ENTRIES.indexOf(e); LOG_ENTRIES.splice(i,1); renderLog(); toast('已删除手动条目');
+}
+function openLogManual(){
+  $('dTitle').textContent='手动添加日志';
+  $('dTags').innerHTML='<span class="bd b-am">manual</span>';
+  $('dBody').innerHTML=`
+    <div class="p15" style="padding:14px 18px">
+      <div style="display:flex;gap:10px;margin-bottom:10px">
+        <label style="font-size:12px;color:var(--mu)">日期
+          <input id="lmDate" value="2026-12-08" style="width:120px;padding:5px 8px;border:1px solid var(--bd);border-radius:4px;margin-left:6px">
+        </label>
+        <label style="font-size:12px;color:var(--mu)">时间
+          <input id="lmTime" value="14:00" style="width:80px;padding:5px 8px;border:1px solid var(--bd);border-radius:4px;margin-left:6px">
+        </label>
+      </div>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:6px">标题
+        <input id="lmTitle" placeholder="一句话说清做了什么" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit">
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin:10px 0 6px">正文
+        <textarea id="lmText" rows="4" placeholder="补充细节、结论、待跟进" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit"></textarea>
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-top:8px">关联事项（选填）
+        <select id="lmItem" style="margin-left:6px"><option value="">不关联</option>${DATA.map(i=>`<option value="${i.id}">${i.id} · ${esc(i.title.slice(0,24))}</option>`).join('')}</select>
+      </label>
+    </div>`;
+  $('dFoot').innerHTML=`<button class="pri" onclick="saveLogManual()">保存</button><button onclick="closeDrawer()">取消</button>`;
+  $('drawer').classList.add('on');
+}
+function saveLogManual(){
+  const title=($('lmTitle').value||'').trim();
+  if(!title){toast('标题不能为空');return;}
+  LOG_ENTRIES.push({id:'l'+Date.now(),date:$('lmDate').value||'2026-12-08',t:$('lmTime').value||'12:00',source:'manual',
+    who:ROLES[role].name,item:$('lmItem').value||'',title,text:($('lmText').value||'').trim()});
+  closeDrawer(); renderLog(); toast('已添加手动日志（source=manual，本人可删）');
+}
+/* ---- 总结 ---- */
+function buildSummary(kind,by){
+  const [a,b]=logPeriodDates(kind);
+  const all=LOG_ENTRIES.filter(e=>e.date>=a&&e.date<=b).sort((x,y)=>(x.date+x.t).localeCompare(y.date+y.t));
+  const lab=kind==='day'?'当日':kind==='week'?'当周':'当月';
+  const range=kind==='day'?'2026-12-08':kind==='week'?'2026-12-07 ~ 2026-12-13':'2026-12-01 ~ 2026-12-31';
+  const auto=all.filter(e=>e.source==='auto'), man=all.filter(e=>e.source==='manual');
+  const items=[...new Set(all.map(e=>e.item).filter(Boolean))];
+  const lines=[
+    `# 工作日志 · ${lab}总结（${range}）`,
+    ``,
+    `**归属**：张明 · **生成方式**：${by==='llm'?'大模型':'纯规则模板'} · **版本**：草稿`,
+    ``,
+    `## 一、概览`,
+    `- 事项条目：${all.length} 条（系统自动 ${auto.length} · 手动 ${man.length}）`,
+    `- 涉及事项：${items.length} 项`,
+    ...items.slice(0,8).map(it=>{const ext=DATA.find(d=>d.id===it); return `  - ${it}${ext?` ${ext.title}`:''}（${ext?ext.status:'—'}）`;}),
+    ``,
+    `## 二、系统自动记录（按时间）`,
+    ...(auto.length?auto.map(e=>`- ${e.date.slice(5)} ${e.t} ${e.who}：${e.title}${e.item?`（${e.item}）`:''}`):['- 无']),
+    ``,
+    `## 三、手动补记`,
+    ...(man.length?man.map(e=>`- ${e.date.slice(5)} ${e.t} ${e.title} —— ${e.text}`):['- 无']),
+    ``,
+    `## 四、待跟进`,
+    ...(()=>{const open=DATA.filter(i=>isOpen(i));return open.length?open.map(i=>`- ${i.id} ${i.title}（${i.status}）`):['- 无'];})(),
+    ``
+  ];
+  return lines.join('\n');
+}
+function doGenSummary(){
+  logDraftBy=LLM.enabled?'llm':'rule';
+  logDraft=buildSummary(logPeriod,logDraftBy);
+  if(LLM.enabled){
+    logDraft=logDraft.replace('**版本**：草稿','**版本**：草稿 · 大模型生成（已配置 '+LLM.model+'）');
+    toast('已用大模型生成（原型为规则模拟；配置：'+LLM.model+'）');
+  }else{
+    toast('已用纯规则模板生成（未启用大模型）');
+  }
+  renderLog();
+}
+function renderSummary(){
+  if(logDraft===null){
+    const saved=LOG_SUMMARY.filter(s=>s.kind===logPeriod&&s.periodKey===logPeriodKey(logPeriod));
+    const cur=saved.sort((a,b)=>b.revision-a.revision)[0];
+    $('sumSub').textContent=cur?`已保存 · 版本 v${cur.revision}`:'未生成';
+    $('sumBox').innerHTML=cur?`<textarea id="sumEdit" rows="16" style="width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:4px;font:12.5px/1.8 ui-monospace,Consolas,monospace">${esc(cur.content)}</textarea>`:`<div class="note">点「⚡ 一键生成总结」按当前周期生成草稿；生成前不入库，改完点「保存修订」才落库，revision 每保存一次 +1。</div>`;
+    $('sumOps').innerHTML=cur?`<button class="pri" onclick="saveSummary()">保存修订（v${cur.revision+1}）</button><button onclick="toast('已复制到剪贴板（原型示意）')">复制</button>`:'';
+    $('sumHist').innerHTML=renderSumHist();
+    return;
+  }
+  $('sumSub').textContent=logDraftBy==='llm'?'草稿 · 大模型':'草稿 · 规则模板';
+  $('sumBox').innerHTML=`<textarea id="sumEdit" rows="16" style="width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:4px;font:12.5px/1.8 ui-monospace,Consolas,monospace">${esc(logDraft)}</textarea>`;
+  $('sumOps').innerHTML=`<button class="pri" onclick="saveSummary()">保存修订</button><button onclick="logDraft=null;renderLog();toast('已丢弃草稿，未入库')">丢弃</button><button onclick="toast('已复制到剪贴板（原型示意）')">复制</button>`;
+  $('sumHist').innerHTML=renderSumHist();
+}
+function renderSumHist(){
+  const saved=LOG_SUMMARY.filter(s=>s.kind===logPeriod&&s.periodKey===logPeriodKey(logPeriod)).sort((a,b)=>b.revision-a.revision);
+  if(!saved.length) return '';
+  return `<div class="note" style="margin-top:10px"><b>历史版本：</b>${saved.map(s=>`<span class="bd ${s.revision===saved[0].revision?'b-ac':'b-gy'}" style="margin-right:6px;cursor:pointer" onclick="toast('查看 v${s.revision}（只读）')">v${s.revision}</span>`).join('')}<span style="font-size:11px;color:var(--mu)">旧版本只读保留，可点查看</span></div>`;
+}
+function saveSummary(){
+  const content=$('sumEdit')?$('sumEdit').value:'';
+  if(!content.trim()){toast('内容为空，未保存');return;}
+  const kind=logPeriod, pk=logPeriodKey(kind);
+  const ex=LOG_SUMMARY.filter(s=>s.kind===kind&&s.periodKey===pk).sort((a,b)=>b.revision-a.revision)[0];
+  const rev=(ex?ex.revision:0)+1;
+  LOG_SUMMARY.push({kind,periodKey:pk,revision:rev,content,generatedBy:logDraftBy,updatedAt:'2026-12-08 11:40'});
+  logDraft=null;
+  renderLog();
+  toast('已保存修订 v'+rev+'（'+({day:'日',week:'周',month:'月'}[kind])+'/'+pk+'）');
+}
+/* ---- 大模型设置抽屉 ---- */
+function openLlmCfg(){
+  $('dTitle').textContent='总结设置 · 大模型（用户自配）';
+  $('dTags').innerHTML='<span class="bd '+(LLM.enabled?'b-gr':'b-gy')+'">'+(LLM.enabled?'已启用':'默认：纯规则模板')+'</span>';
+  $('dBody').innerHTML=`
+    <div class="p15" style="padding:14px 18px">
+      <div class="note" style="margin-bottom:12px">
+        <b>默认不调任何外部模型。</b>要用大模型写总结，自行填写下面的配置并启用；<b>API Key 只存后端</b>，前端只显示是否已配置（打码）；调用失败自动降级为规则模板并提示原因。
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:10px">
+        <input type="checkbox" id="llmEn" ${LLM.enabled?'checked':''}> 启用大模型生成（不勾选＝纯规则模板）
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:8px">提供商
+        <select id="llmProv" style="margin-left:6px">${['deepseek','qianwen','siliconflow','openai','custom'].map(p=>`<option ${p===LLM.provider?'selected':''}>${p}</option>`).join('')}</select>
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:8px">Base URL（OpenAI 兼容 /chat/completions）
+        <input id="llmUrl" value="${esc(LLM.baseUrl)}" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit">
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:8px">模型名
+        <input id="llmModel" value="${esc(LLM.model)}" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit">
+      </label>
+      <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:4px">API Key
+        <input id="llmKey" type="password" value="${LLM.apiKey? '••••••••' : ''}" placeholder="留空 = 不修改" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit">
+        <span style="font-size:11px;color:#9aa1ac">${LLM.apiKey?'当前：已配置（打码显示，实际值只在后端）':'当前：未配置'}</span>
+      </label>
+      <div style="font-size:11px;color:#9aa1ac;margin-top:10px;line-height:1.7">
+        发送范围：请求体只含<b>本周期日志文本</b>，不含密码 / 密钥 / 系统配置；超时 30s；失败自动降级。<br>
+        适用范围：科研 / 少人（几十人）内网部署环境，由管理员在后台统一维护亦可。
+      </div>
+    </div>`;
+  $('dFoot').innerHTML=`<button class="pri" onclick="saveLlmCfg()">保存</button><button onclick="closeDrawer()">取消</button>`;
+  $('drawer').classList.add('on');
+}
+function saveLlmCfg(){
+  LLM.enabled=$('llmEn').checked;
+  LLM.provider=$('llmProv').value;
+  LLM.baseUrl=$('llmUrl').value.trim();
+  LLM.model=$('llmModel').value.trim();
+  const k=$('llmKey').value.trim();
+  if(k && k!=='••••••••') LLM.apiKey=k;
+  closeDrawer();
+  renderLog();
+  toast(LLM.enabled?('已启用大模型（'+LLM.model+'）；API Key 只存后端'):'已关闭大模型，回到纯规则模板');
+}
+document.querySelectorAll('#v-log .chip').forEach(c=>c.onclick=()=>{
+  if(c.dataset.k) setLogPeriod(c.dataset.k);
+  else if(c.dataset.f) setLogSrc(c.dataset.f);
+});
+
 /* ================= toast ================= */
 let tTimer;
 function toast(msg){
@@ -1492,7 +1774,7 @@ function renderAll(){
   renderKPI(); renderDashTodo(); renderTodo(); renderWO(); renderIssue();
   renderAlarm(); renderDashAlarm(); renderGantt(); renderProjList();
   renderMeet(); renderDashProj(); renderPhone(); renderDD();
-  renderTeam();
+  renderTeam(); renderLog();
   renderWeather(); renderWeatherSet();
 }
 renderAll();
