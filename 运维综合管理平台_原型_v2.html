@@ -1,14 +1,19 @@
 <!--
-  数据中心运维综合管理平台 · 交互原型 v2.2（2026-12-27）
+  数据中心运维综合管理平台 · 交互原型 v2.3（2026-12-27）
   本版改动：
-   1. 新增「工作日志」页（导航「工作」组 · 会议日程之后）：
+   1. 新增「大事记」页（导航「团队」组 · 团队看板之后）：
+      - 年度台账（2026/2025 切换）+ 类型/级别筛选 + 搜索
+      - 系统自动收录（auto，按门槛：里程碑/投运/告警/违规事故）+ 手动添加（manual）
+      - 年度时间轴（按季度分组，重大在前）+ 列表视图
+      - 类型分布图 + 年度帕累托 + 年度 KPI；全平台可见
+   2. 新增「工作日志」页（导航「工作」组 · 会议日程之后）：
       - 系统事项自动记录（source=auto）+ 手动添加（source=manual，本人可删）
       - 顶部「今日 / 本周 / 本月」一键生成总结（默认纯规则模板，不调外部模型）
       - 「⚙ 总结设置」用户自配大模型（Base URL / 模型名 / API Key，Key 只存后端；失败自动降级）
       - 总结可编辑、保存修订（revision 每保存一次 +1，历史版本只读保留）
       - 归属默认个人
-   2. 团队看板移入一级栏目「团队」（项目后、监控前），下挂二级「团队看板」
-   3. 单位字典 4 类 + 组织树 dept + 四类使用方角色
+   3. 团队看板移入一级栏目「团队」（项目后、监控前），下挂二级「团队看板」「大事记」
+   4. 单位字典 4 类 + 组织树 dept + 四类使用方角色
   旧版保留为 运维综合管理平台_原型_v1_20261209.html；v2.0 存档为 _原型_v2_20261224.html
 -->
 <!DOCTYPE html>
@@ -225,7 +230,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <aside class="sidebar">
   <div class="logo">
     <b>数据中心运维综合管理平台</b>
-    <span>DC Ops Platform · 交互原型 v2.2 · 工作日志</span>
+    <span>DC Ops Platform · 交互原型 v2.3 · 大事记</span>
   </div>
   <nav id="nav">
     <div class="nav-g">工作</div>
@@ -239,6 +244,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
     <div class="nav-i" data-v="issue"><span class="ic"></span>问题销项</div>
     <div class="nav-g">团队</div>
     <div class="nav-i" data-v="team"><span class="ic"></span>团队看板</div>
+    <div class="nav-i" data-v="milestone"><span class="ic"></span>大事记</div>
     <div class="nav-g">监控</div>
     <div class="nav-i" data-v="alarm"><span class="ic"></span>DCIM 异常接入</div>
     <div class="nav-g">系统设置</div>
@@ -253,7 +259,7 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
 <main>
   <header>
     <h1 id="viewTitle">工作台</h1>
-    <div class="hsub">原型 v2.2 · 2026-12-27 · 数据为模拟</div>
+    <div class="hsub">原型 v2.3 · 2026-12-27 · 数据为模拟</div>
     <div class="grow"></div>
     <div class="roleselect">
       <span>当前角色</span>
@@ -367,6 +373,62 @@ code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:11px;background
     </div>
 
     <div class="note" id="teamNote"></div>
+  </section>
+
+  <!-- ============ 大事记 ============ -->
+  <section class="view" id="v-milestone">
+    <div class="note" style="margin-bottom:16px">
+      <b>本页定位：</b>数据中心级<b>年度大事台账</b>（不是个人复盘）。<b>系统自动收录</b>（按门槛从事项/项目/告警事件流捕获）＋<b>人工补录</b>；引用事项与项目，不复制数据。<b>全平台可见</b>；仅管理员/主管可写。门槛示例（开发前再定）：项目阶段验收通过/竣工验收、机房设备投运、**紧急级** DCIM 告警、重大问题销项、超期未闭环升级。
+    </div>
+
+    <div class="card">
+      <div class="filters" style="border-bottom:1px solid var(--bd)">
+        <span style="font-size:11.5px;color:var(--mu)">年份</span>
+        <div class="chip on" data-y="2026">2026</div>
+        <div class="chip" data-y="2025">2025</div>
+        <div class="sp" id="msCount"></div>
+        <input id="msSearch" placeholder="搜索标题 / 内容" oninput="renderMilestone()" style="width:150px;padding:5px 8px;border:1px solid var(--bd);border-radius:4px;font:inherit;font-size:12px">
+        <button class="pri" onclick="openMsManual()">+ 手动添加</button>
+      </div>
+      <div class="filters">
+        <span style="font-size:11.5px;color:var(--mu)">类型</span>
+        <div class="chip on" data-t="all">全部</div>
+        <div class="chip" data-t="milestone">里程碑</div>
+        <div class="chip" data-t="launch">投运</div>
+        <div class="chip" data-t="alarm">告警</div>
+        <div class="chip" data-t="incident">违规事故</div>
+        <div class="chip" data-t="policy">制度人事</div>
+        <div class="chip" data-t="external">外事检查</div>
+        <span style="margin-left:10px;font-size:11.5px;color:var(--mu)">级别</span>
+        <div class="chip on" data-l="all">全部</div>
+        <div class="chip" data-l="major">重大</div>
+        <div class="chip" data-l="important">重要</div>
+        <div class="chip" data-l="normal">一般</div>
+      </div>
+    </div>
+
+    <div class="kpis" id="msKpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+
+    <div class="card">
+      <div class="ch"><h2>年度大事时间轴</h2><span class="tagm" id="msSub">按季度分组 · 重大在前</span>
+        <div class="sp"></div>
+        <button onclick="msView='list';renderMilestone()">列表</button>
+      </div>
+      <div class="cb p15" id="msTimeline"></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="ch"><h2>类型分布</h2><span class="tagm">按类型计数</span></div>
+        <div class="cb p15" id="msDist"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><h2>年度帕累托</h2><span class="tagm">按级别 · 重大优先</span></div>
+        <div class="cb p15" id="msPareto"></div>
+      </div>
+    </div>
+
+    <div class="note" id="msNote"></div>
   </section>
 
   <!-- ============ 我的待办 ============ -->
@@ -891,6 +953,31 @@ const LOG_SUMMARY=[];
 let logPeriod='day', logSrc='all', logDraft=null, logDraftBy='rule';
 let LLM={enabled:false, provider:'deepseek', baseUrl:'https://api.deepseek.com', model:'deepseek-chat', apiKey:''};
 
+/* ================= 大事记（§9.5） ================= */
+const MS_TYPES=[['milestone','里程碑'],['launch','投运'],['alarm','告警'],['incident','违规事故'],['policy','制度人事'],['external','外事检查']];
+const MS_LV=[['major','重大'],['important','重要'],['normal','一般']];
+const MS_TYPE_TXT=Object.fromEntries(MS_TYPES), MS_LV_TXT=Object.fromEntries(MS_LV);
+const MILESTONES=[
+ {id:'m1',date:'2026-12-08',type:'alarm',level:'important',source:'auto',title:'A栋 3F CRAH-07 回风温度持续偏高（紧急级告警）',content:'回风温度 27.8℃，持续 12 分钟；已自动转工单 WO-20261208-004，运维单位到场处置',ref:'WO-20261208-004'},
+ {id:'m2',date:'2026-12-05',type:'milestone',level:'major',source:'auto',title:'A栋3F高密机柜扩容改造 施工组织方案评审通过',content:'方案 V2.1 通过评审，进入施工实施阶段；预算 480 万，施工窗口已排定',ref:'A栋3F高密机柜扩容改造'},
+ {id:'m3',date:'2026-12-03',type:'launch',level:'major',source:'manual',title:'C栋 新建模块化机房（一期）可研与初设获批',content:'一期建设获批，预算 3200 万；进入土建与装修阶段',ref:'C栋 新建模块化机房（一期）'},
+ {id:'m4',date:'2026-11-28',type:'alarm',level:'major',source:'auto',title:'B栋 2F UPS-2 电池组单体电压偏差超限（紧急级告警）',content:'#12 单体电压 2.08V，低于告警线 2.10V；转工单 WO-20261207-018，更换备件后恢复 2.13V',ref:'WO-20261207-018'},
+ {id:'m5',date:'2026-11-20',type:'external',level:'important',source:'manual',title:'市经信局检查组到访检查数据中心能耗管理',content:'检查组肯定 PUE 管理措施，提出 3 条整改建议，已列入月度跟进',ref:''},
+ {id:'m6',date:'2026-11-15',type:'incident',level:'important',source:'auto',title:'A栋 3F 冷通道封闭门安装缝隙超标（施工遗留问题销项）',content:'缝隙 8mm 超规范 5mm，加装密封条后复测 3mm；问题已销项',ref:'IS-20261204-007'},
+ {id:'m7',date:'2026-10-30',type:'policy',level:'normal',source:'manual',title:'《机房巡检作业规范 V2.0》发布',content:'统一 A/B/C 三栋机房巡检标准与记录模板，10-30 起执行',ref:''},
+ {id:'m8',date:'2026-10-12',type:'launch',level:'important',source:'auto',title:'B栋 2F 电力室 UPS 双母线改造送电投运',content:'UPS-1 / UPS-2 双母线切换测试通过，具备投运条件',ref:'B栋 UPS 及配电系统升级'},
+ {id:'m9',date:'2026-09-18',type:'milestone',level:'important',source:'auto',title:'C栋 新建模块化机房（一期）土建开工',content:'土建与装修阶段启动，计划 2027 年 3 月完成机电安装',ref:'C栋 新建模块化机房（一期）'},
+ {id:'m10',date:'2026-08-22',type:'incident',level:'normal',source:'manual',title:'B栋 2F 配电柜 A 路断路器频繁跳闸',content:'近 30 天累计跳闸 4 次，判定质保期内由原厂承担；已出具报告',ref:'IS-20261205-003'},
+ {id:'m11',date:'2026-07-09',type:'alarm',level:'important',source:'auto',title:'C栋 1F 冷通道压差传感器 DP-31 异常',content:'压差 -8Pa，正常范围 5~15Pa；紧固接线端子后恢复',ref:'WO-20261206-011'},
+ {id:'m12',date:'2026-06-15',type:'policy',level:'normal',source:'manual',title:'设施中心与运维单位签订年度运维服务协议',content:'约定 12 次/月到场维保、响应时限与考核办法',ref:''},
+ {id:'m13',date:'2026-05-20',type:'milestone',level:'normal',source:'manual',title:'2026 年度数据中心运维工作会召开',content:'总结上半年运维工作，部署下半年重点任务',ref:''},
+ {id:'m14',date:'2026-03-08',type:'launch',level:'major',source:'manual',title:'A栋 3F 首批 120 台高密机柜上架投运',content:'单柜平均功率 6.2kW，冷通道封闭运行，PUE 1.31',ref:'A栋3F高密机柜扩容改造'},
+ {id:'m15',date:'2025-12-18',type:'milestone',level:'major',source:'manual',title:'2025 年度数据中心运维工作总结会',content:'全年未发生重大停机事件，可用性 99.99%',ref:''},
+ {id:'m16',date:'2025-11-05',type:'launch',level:'important',source:'manual',title:'C栋 3F 主机房扩建工程投运',content:'新增 60 个机柜位，配套 CRAH 与 UPS 扩容完成',ref:''},
+ {id:'m17',date:'2025-09-12',type:'external',level:'normal',source:'manual',title:'第三方机构完成 2025 年度消防安全评估',content:'评估结论：合格；3 项建议已闭环',ref:''}
+];
+let msYear='2026', msType='all', msLevel='all', msView='timeline';
+
 /* ================= 状态 ================= */
 let role='owner', curFilter='all', curItem=null;
 let teamKpi='all', teamDrill='', teamScopeId='', teamTree='org', dataVer=0;
@@ -905,7 +992,7 @@ function today(){
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 
 /* ================= 视图切换 ================= */
-const TITLES={dash:'工作台',team:'团队看板',todo:'我的待办',wo:'工单中心',meet:'会议日程',log:'工作日志',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
+const TITLES={dash:'工作台',team:'团队看板',milestone:'大事记',todo:'我的待办',wo:'工单中心',meet:'会议日程',log:'工作日志',issue:'问题销项',proj:'在建项目',alarm:'DCIM 异常接入',dd:'集成日志'};
 function go(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
   $('v-'+v).classList.add('on');
@@ -1760,6 +1847,155 @@ document.querySelectorAll('#v-log .chip').forEach(c=>c.onclick=()=>{
   else if(c.dataset.f) setLogSrc(c.dataset.f);
 });
 
+/* ================= 渲染：大事记 ================= */
+function msFiltered(){
+  const kw=($('msSearch')&&$('msSearch').value||'').trim().toLowerCase();
+  return MILESTONES.filter(m=>m.date.startsWith(msYear))
+    .filter(m=>msType==='all'||m.type===msType)
+    .filter(m=>msLevel==='all'||m.level===msLevel)
+    .filter(m=>!kw||(m.title+m.content).toLowerCase().includes(kw))
+    .sort((a,b)=>b.date.localeCompare(a.date)||(b.level==='major')-(a.level==='major'));
+}
+function msLvCls(l){return l==='major'?'b-rd':l==='important'?'b-am':'b-gy';}
+function msTypeCls(t){return t==='alarm'?'b-rd':t==='milestone'?'b-ac':t==='launch'?'b-gr':t==='incident'?'b-am':'b-gy';}
+function renderMilestone(){
+  document.querySelectorAll('#v-milestone .chip').forEach(c=>{
+    if(c.dataset.y) c.classList.toggle('on',c.dataset.y===msYear);
+    if(c.dataset.t) c.classList.toggle('on',c.dataset.t===msType);
+    if(c.dataset.l) c.classList.toggle('on',c.dataset.l===msLevel);
+  });
+  const v=msFiltered();
+  const allYear=MILESTONES.filter(m=>m.date.startsWith(msYear));
+  const autoN=v.filter(m=>m.source==='auto').length;
+  $('msCount').textContent=`${msYear} 年 共 ${v.length} 条 · 自动 ${autoN} · 手动 ${v.length-autoN}`;
+  /* KPI */
+  const kpi=(lb,vl,ft,cls)=>`<div class="kpi ${cls||''}"><div class="lb">${lb}</div><div class="vl">${vl}</div><div class="ft">${ft}</div></div>`;
+  $('msKpis').innerHTML=
+    kpi('本年大事',allYear.length,'自动 '+allYear.filter(m=>m.source==='auto').length+' / 手动 '+allYear.filter(m=>m.source==='manual').length)+
+    kpi('重大级',allYear.filter(m=>m.level==='major').length,'需留档与对外口径',allYear.filter(m=>m.level==='major').length?'bad':'')+
+    kpi('涉及类型',new Set(allYear.map(m=>m.type)).size,'共 '+MS_TYPES.length+' 类可选')+
+    kpi('当前筛选',v.length,'类型 '+(msType==='all'?'全部':MS_TYPE_TXT[msType])+' · 级别 '+(msLevel==='all'?'全部':MS_LV_TXT[msLevel]));
+  /* 时间轴 / 列表 */
+  $('msSub').textContent=msView==='timeline'?'按季度分组 · 重大在前':'列表视图 · 按日期倒序';
+  if(!v.length){
+    $('msTimeline').innerHTML='<div class="note">该条件下暂无大事记录</div>';
+  }else if(msView==='list'){
+    $('msTimeline').innerHTML=`<table><thead><tr><th style="width:92px">日期</th><th style="width:88px">类型</th><th style="width:64px">级别</th><th>标题</th><th style="width:72px">来源</th></tr></thead><tbody>
+      ${v.map(m=>`<tr onclick="openMs('${m.id}')">
+        <td class="tid">${m.date.slice(5)}</td>
+        <td><span class="bd ${msTypeCls(m.type)}">${MS_TYPE_TXT[m.type]}</span></td>
+        <td><span class="bd ${msLvCls(m.level)}">${MS_LV_TXT[m.level]}</span></td>
+        <td><div class="tt">${esc(m.title)}</div><div class="tm"><span>${esc(m.content.slice(0,42))}${m.content.length>42?'…':''}</span></div></td>
+        <td><span class="bd ${m.source==='auto'?'b-ac':'b-am'}">${m.source==='auto'?'自动':'手动'}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  }else{
+    const qs={};
+    v.forEach(m=>{const q=Math.floor((+m.date.slice(5,7)-1)/3)+1;(qs[q]=qs[q]||[]).push(m);});
+    $('msTimeline').innerHTML=Object.keys(qs).sort((a,b)=>b-a).map(q=>`
+      <div style="margin-bottom:6px">
+        <div style="font-size:12px;font-weight:600;color:#1668dc;padding:6px 0 8px;border-bottom:1px solid #f0f1f3">${msYear} 年 · 第 ${q} 季度（${qs[q].length} 条）</div>
+        <div class="tl" style="padding-left:0">
+        ${qs[q].map(m=>`
+          <div class="tl-i ${m.level==='major'?'hl':''}" style="cursor:pointer" onclick="openMs('${m.id}')">
+            <div class="tl-d" style="${m.level==='major'?'':'border-color:#c3cad6;background:#fff'}"></div>
+            <div class="tl-b">
+              <div class="tl-h">
+                <span style="font-size:11px;color:var(--mu);font-family:Consolas,monospace">${m.date}</span>
+                <span class="bd ${msTypeCls(m.type)}">${MS_TYPE_TXT[m.type]}</span>
+                <span class="bd ${msLvCls(m.level)}">${MS_LV_TXT[m.level]}</span>
+                <span class="bd ${m.source==='auto'?'b-ac':'b-am'}">${m.source==='auto'?'自动收录':'手动'}</span>
+              </div>
+              <div style="font-size:12.5px;font-weight:500;margin-top:3px">${esc(m.title)}</div>
+              <div class="tl-n">${esc(m.content)}${m.ref?` <span class="tid" style="font-size:11px">${esc(m.ref)}</span>`:''}</div>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+  /* 类型分布（横向条） */
+  const cnt={}; MS_TYPES.forEach(t=>cnt[t[0]]=0);
+  v.forEach(m=>cnt[m.type]=(cnt[m.type]||0)+1);
+  const max=Math.max(1,...Object.values(cnt));
+  $('msDist').innerHTML=MS_TYPES.map(([k,name])=>{
+    const n=cnt[k]||0, pct=Math.round(n/max*100);
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span style="width:62px;font-size:11.5px;color:var(--mu);text-align:right">${name}</span>
+      <div style="flex:1;height:14px;background:#f2f4f7;border-radius:3px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${k==='alarm'?'#d93f3f':k==='milestone'?'#1668dc':k==='launch'?'#1a9e5c':k==='incident'?'#d48806':'#8b95a5'}"></div></div>
+      <span style="width:26px;font-size:11.5px;text-align:right">${n}</span>
+    </div>`;
+  }).join('');
+  /* 年度帕累托（按级别累计占比） */
+  const lvCnt={major:0,important:0,normal:0};
+  v.forEach(m=>lvCnt[m.level]++);
+  const total=v.length||1;
+  let acc=0;
+  $('msPareto').innerHTML=MS_LV.map(([k,name])=>{
+    const n=lvCnt[k]; acc+=n; const cum=Math.round(acc/total*100);
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px">
+        <span><span class="bd ${msLvCls(k)}">${name}</span></span>
+        <span style="color:var(--mu)">${n} 条 · 累计 ${cum}%</span>
+      </div>
+      <div style="height:8px;background:#f2f4f7;border-radius:4px;overflow:hidden"><div style="width:${cum}%;height:100%;background:${k==='major'?'#d93f3f':k==='important'?'#d48806':'#8b95a5'}"></div></div>
+    </div>`;
+  }).join('')+`<div style="font-size:11px;color:var(--mu);margin-top:4px">合计 ${v.length} 条；重大级占比 ${Math.round(lvCnt.major/total*100)}%</div>`;
+  $('msNote').innerHTML=`<b>收录门槛（示例，开发前再定）：</b>项目阶段验收通过 / 竣工验收 → 里程碑；机房设备投运、新系统上线 → 投运；<b>紧急级</b> DCIM 告警 → 告警；重大问题销项、超期未闭环升级 → 违规事故。门槛存 <code>milestone_rule</code>（type + 条件 JSON + enabled），<b>改条件不改代码</b>。<b>去重：</b>同事件同日只收录一条（唯一索引 <code>source + ref_key + year</code>）。<b>可见范围：</b>全平台可见；仅管理员/主管可添加、编辑，<code>auto</code> 条目只读。`;
+}
+function openMs(id){
+  const m=MILESTONES.find(x=>x.id===id); if(!m) return;
+  $('dTitle').textContent=m.title;
+  $('dTags').innerHTML=`<span class="bd ${msTypeCls(m.type)}">${MS_TYPE_TXT[m.type]}</span><span class="bd ${msLvCls(m.level)}">${MS_LV_TXT[m.level]}</span><span class="bd ${m.source==='auto'?'b-ac':'b-am'}">${m.source==='auto'?'系统自动收录':'手动添加'}</span><span class="bd b-gy">${m.date}</span>`;
+  $('dBody').innerHTML=`<div class="p15" style="padding:14px 18px">
+    <h4 style="font-size:12px;color:var(--mu);font-weight:500;margin-bottom:6px">发生了什么 / 影响 / 结果</h4>
+    <div style="font-size:12.5px;line-height:1.85">${esc(m.content)}</div>
+    ${m.ref?`<h4 style="font-size:12px;color:var(--mu);font-weight:500;margin:14px 0 6px">关联（引用不复制）</h4>
+      <div class="chain"><div class="chain-n"><div class="k">关联对象</div><div class="v">${esc(m.ref)}</div></div><div class="chain-a">→</div><div class="chain-n"><div class="k">可跳转</div><div class="v">${/^WO-|^IS-|^TK-/.test(m.ref)?'事项详情':'项目详情'}</div></div></div>`:''}
+    <div class="note mt12">${m.source==='auto'?'本条由系统按门槛自动收录，<b>只读不可编辑</b>；如口径有误请调整门槛规则或联系管理员。':'本条为人工补录，管理员/主管可编辑。'}</div>
+  </div>`;
+  $('dFoot').innerHTML=m.source==='manual'
+    ?`<button class="pri" onclick="toast('已打开编辑表单（原型示意）')">编辑</button><button onclick="closeDrawer()">关闭</button>`
+    :`<button onclick="closeDrawer()">关闭</button>`;
+  $('drawer').classList.add('on');
+}
+function openMsManual(){
+  $('dTitle').textContent='手动添加大事记';
+  $('dTags').innerHTML='<span class="bd b-am">manual</span>';
+  $('dBody').innerHTML=`<div class="p15" style="padding:14px 18px">
+    <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="font-size:12px;color:var(--mu)">日期<input id="mmDate" value="2026-12-08" style="width:118px;padding:5px 8px;border:1px solid var(--bd);border-radius:4px;margin-left:6px"></label>
+      <label style="font-size:12px;color:var(--mu)">类型<select id="mmType" style="margin-left:6px">${MS_TYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label>
+      <label style="font-size:12px;color:var(--mu)">级别<select id="mmLevel" style="margin-left:6px">${MS_LV.map(l=>`<option value="${l[0]}" ${l[0]==='important'?'selected':''}>${l[1]}</option>`).join('')}</select></label>
+    </div>
+    <label style="display:block;font-size:12px;color:var(--mu);margin-bottom:6px">标题
+      <input id="mmTitle" placeholder="这一年发生了什么大事" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit">
+    </label>
+    <label style="display:block;font-size:12px;color:var(--mu);margin:10px 0 6px">内容（影响 / 结果）
+      <textarea id="mmText" rows="4" style="display:block;width:100%;margin-top:5px;padding:7px 9px;border:1px solid var(--bd);border-radius:4px;font:inherit"></textarea>
+    </label>
+    <label style="display:block;font-size:12px;color:var(--mu);margin-top:8px">关联项目 / 事项（选填）
+      <select id="mmRef" style="margin-left:6px"><option value="">不关联</option>${PROJECTS.map(p=>`<option>${esc(p.n)}</option>`).join('')}${DATA.slice(0,6).map(i=>`<option>${i.id}</option>`).join('')}</select>
+    </label>
+  </div>`;
+  $('dFoot').innerHTML=`<button class="pri" onclick="saveMsManual()">保存</button><button onclick="closeDrawer()">取消</button>`;
+  $('drawer').classList.add('on');
+}
+function saveMsManual(){
+  const title=($('mmTitle').value||'').trim();
+  if(!title){toast('标题不能为空');return;}
+  const d=$('mmDate').value||'2026-12-08';
+  MILESTONES.push({id:'m'+Date.now(),date:d,type:$('mmType').value,level:$('mmLevel').value,source:'manual',
+    title,content:($('mmText').value||'').trim(),ref:$('mmRef').value||''});
+  msYear=d.slice(0,4);
+  closeDrawer(); renderMilestone();
+  toast('已添加大事记（manual，全平台可见）');
+}
+document.querySelectorAll('#v-milestone .chip').forEach(c=>c.onclick=()=>{
+  if(c.dataset.y) msYear=c.dataset.y;
+  else if(c.dataset.t) msType=c.dataset.t;
+  else if(c.dataset.l) msLevel=c.dataset.l;
+  renderMilestone();
+});
+
 /* ================= toast ================= */
 let tTimer;
 function toast(msg){
@@ -1774,7 +2010,7 @@ function renderAll(){
   renderKPI(); renderDashTodo(); renderTodo(); renderWO(); renderIssue();
   renderAlarm(); renderDashAlarm(); renderGantt(); renderProjList();
   renderMeet(); renderDashProj(); renderPhone(); renderDD();
-  renderTeam(); renderLog();
+  renderTeam(); renderLog(); renderMilestone();
   renderWeather(); renderWeatherSet();
 }
 renderAll();
