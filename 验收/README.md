@@ -32,7 +32,7 @@ Phase9_验收表_YYYYMMDD.md
 
 | Phase | 验收表 | 状态 |
 |---|---|---|
-| Phase 0 | Phase0_验收表_*.md | ⬜ 未开始 |
+| Phase 0 | Phase0_验收表_20261227.md | ⬜ 待甲方核对（表已起草） |
 | Phase 1 | Phase1_验收表_*.md | ⬜ 未开始 |
 | Phase 2 | Phase2_验收表_*.md | ⬜ 未开始 |
 | Phase 3 | Phase3_验收表_*.md | ⬜ 未开始 |
