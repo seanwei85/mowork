@@ -1,0 +1,28 @@
+# ===== 第三方骨架构建产物与本地配置（不入库）=====
+node_modules/
+dist/
+dist-ssr/
+target/
+.vite/
+*.class
+*.jar
+*.war
+
+# 本地覆盖配置（含本机数据库/Redis 口令，绝不入库）——只忽略所在层，不误伤同名源码目录
+/ruoyi-vue-plus/config/
+**/application-local.yml
+**/.env.local
+
+# 日志与运行数据
+/ruoyi-vue-plus/logs/
+*.log
+data/
+upload/
+temp/
+
+# 构建与 IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
