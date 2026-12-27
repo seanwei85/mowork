@@ -14,8 +14,10 @@
 Phase0_验收表_YYYYMMDD.md
 Phase1_验收表_YYYYMMDD.md
 ...
-Phase8_验收表_YYYYMMDD.md
+Phase9_验收表_YYYYMMDD.md
 ```
+
+> 阶段共 10 个：Phase 0–9（Phase 8 = DCIM 异常接入·调至最后；Phase 9 = 联调上线）。
 
 模板见开发计划《附录 A · 阶段验收表模板》。
 
