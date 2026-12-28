@@ -120,6 +120,15 @@ public class WorkItemServiceImpl implements IWorkItemService {
             if (Boolean.TRUE.equals(bo.getOpenOnly())) {
                 lqw.ne(WorkItem::getStatus, 3);
             }
+            // 今日待办下钻：未闭环且今天到期
+            if (Boolean.TRUE.equals(bo.getDueTodayOnly())) {
+                lqw.eq(WorkItem::getDueDate, LocalDate.now()).ne(WorkItem::getStatus, 3);
+            }
+            // 今日日程下钻：今天有会议来源（meeting_id 非空 且 今天）
+            if (Boolean.TRUE.equals(bo.getMeetingTodayOnly())) {
+                lqw.isNotNull(WorkItem::getMeetingId).ge(WorkItem::getCreatedAt, LocalDate.now().atStartOfDay())
+                    .lt(WorkItem::getCreatedAt, LocalDate.now().plusDays(1).atStartOfDay());
+            }
             // 停滞：未闭环 且 updated_at < 今天-7天
             if (Boolean.TRUE.equals(bo.getStalledOnly())) {
                 lqw.ne(WorkItem::getStatus, 3).lt(WorkItem::getUpdatedAt,
@@ -403,6 +412,72 @@ public class WorkItemServiceImpl implements IWorkItemService {
         r.setCreatedAt(LocalDateTime.now());
         recordMapper.insert(r);
         return r.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long appendManualRecord(Long workItemId, String act, String note, Long operatorId) {
+        if (workItemId == null) {
+            throw new ServiceException("工作项 id 不能为空");
+        }
+        if (StringUtils.isBlank(note)) {
+            throw new ServiceException("记录内容不能为空");
+        }
+        WorkItem w = workItemMapper.selectById(workItemId);
+        if (w == null || (w.getDeleted() != null && w.getDeleted() == 1)) {
+            throw new ServiceException("工作项不存在：" + workItemId);
+        }
+        String a = StringUtils.isBlank(act) ? "处理记录" : act.trim();
+        Long id = appendRecord(workItemId, 1, a, note.trim(), operatorId);
+        workLogService.autoRecord(operatorId, LocalDate.now(), workItemId, w.getTitle(), a + "：" + note.trim());
+        return id;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addProgress(Long workItemId, String progress, String note, Long operatorId) {
+        if (workItemId == null) {
+            throw new ServiceException("工作项 id 不能为空");
+        }
+        if (progress == null || progress.isBlank()) {
+            throw new ServiceException("进展类型不能为空");
+        }
+        String p = progress.trim();
+        String label;
+        switch (p) {
+            case "advance", "推进" -> label = "推进";
+            case "coordinate", "协调" -> label = "协调";
+            case "wait", "等待" -> label = "等待";
+            case "blocked", "受阻" -> label = "受阻";
+            case "done", "完成" -> label = "完成";
+            default -> throw new ServiceException("进展类型只能为 推进/协调/等待/受阻/完成");
+        }
+        WorkItem w = workItemMapper.selectById(workItemId);
+        if (w == null || (w.getDeleted() != null && w.getDeleted() == 1)) {
+            throw new ServiceException("工作项不存在：" + workItemId);
+        }
+        // 五档进展 → 时间线（type=1 记录；「完成」额外回写状态）
+        String text = label + (StringUtils.isBlank(note) ? "" : "：" + note.trim());
+        Long recId = appendRecord(workItemId, 1, "进展·" + label, StringUtils.isBlank(note) ? null : note.trim(), operatorId);
+        workLogService.autoRecord(operatorId, LocalDate.now(), workItemId, w.getTitle(), text);
+        // 完成 → 状态回写为「待验收」(2)；已闭环不动
+        if ("done".equals(p)) {
+            if (w.getStatus() != null && w.getStatus() == 3) {
+                return;
+            }
+            Integer old = w.getStatus();
+            w.setStatus(2);
+            w.setUpdatedAt(LocalDateTime.now());
+            workItemMapper.updateById(w);
+            if (old == null || old != 2) {
+                appendRecord(workItemId, 2, "状态变更：" + statusLabel(old) + " → " + statusLabel(2), null, operatorId);
+            }
+        }
+        // 受阻：仅记录，不改状态（V4-9 明确不误改）
+        // 推进/协调/等待：仅记录
+        if (recId == null) {
+            throw new ServiceException("进展记录写入失败");
+        }
     }
 
     // ==================== 状态回写 / 闭环 ====================

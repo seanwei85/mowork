@@ -195,4 +195,29 @@ public class WorkItemController extends BaseController {
     public R<Map<String, Integer>> progress(@PathVariable Long id) {
         return R.ok(assigneeService.progress(id));
     }
+
+    // ============ Phase 4：处理记录只追加 + 工作进展五档 ============
+
+    /** 追加处理记录（P6-13，只追加不可删改；body: {act, note}） */
+    @SaCheckPermission("mowork:item:edit")
+    @Log(title = "工作项处理记录", businessType = BusinessType.INSERT)
+    @PostMapping("/{id}/records")
+    public R<Long> appendRecord(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Long me = userContext.requireMemberId(null);
+        String act = body == null ? null : body.get("act");
+        String note = body == null ? null : body.get("note");
+        return R.ok(workItemService.appendManualRecord(id, act, note, me));
+    }
+
+    /** 工作进展五档（V4-9；body: {progress, note}；完成→回写状态，受阻→不改） */
+    @SaCheckPermission("mowork:item:edit")
+    @Log(title = "工作项进展", businessType = BusinessType.INSERT)
+    @PostMapping("/{id}/progress")
+    public R<Void> addProgress(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Long me = userContext.requireMemberId(null);
+        String progress = body == null ? null : body.get("progress");
+        String note = body == null ? null : body.get("note");
+        workItemService.addProgress(id, progress, note, me);
+        return R.ok();
+    }
 }

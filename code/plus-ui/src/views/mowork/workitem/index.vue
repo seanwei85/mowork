@@ -29,6 +29,8 @@
             </el-select>
           </el-form-item>
           <el-form-item>
+            <el-checkbox v-model="queryParams.dueTodayOnly">只看今日到期</el-checkbox>
+            <el-checkbox v-model="queryParams.meetingTodayOnly">只看今日会议</el-checkbox>
             <el-checkbox v-model="queryParams.overdueOnly">只看逾期</el-checkbox>
             <el-checkbox v-model="queryParams.stalledOnly">只看停滞 7 天+</el-checkbox>
             <el-checkbox v-model="queryParams.openOnly">只看未闭环</el-checkbox>
@@ -183,6 +185,20 @@
           <el-descriptions-item label="创建时间">{{ detail.item.createdAt }}</el-descriptions-item>
         </el-descriptions>
 
+        <!-- 关联链路：机房 → 设备 → 项目 → 事项（P6-12） -->
+        <div class="mt-4 chain-box">
+          <div class="fw-bold">关联链路</div>
+          <div class="chain-row mt-2">
+            <span class="chain-node"><span class="chain-k">机房</span>{{ detail.chain.siteName || '—' }}</span>
+            <span class="chain-arrow">→</span>
+            <span class="chain-node"><span class="chain-k">设备</span>{{ detail.chain.deviceName || '—' }}</span>
+            <span class="chain-arrow">→</span>
+            <span class="chain-node"><span class="chain-k">项目</span>{{ detail.chain.projectName || '—' }}</span>
+            <span class="chain-arrow">→</span>
+            <span class="chain-node chain-self"><span class="chain-k">事项</span>{{ detail.chain.workItemCode || detail.item.code }}</span>
+          </div>
+        </div>
+
         <div class="mt-3">
           <span class="fw-bold">状态回写</span>
           <span class="text-muted">（列表状态只读，改状态走此处）</span>
@@ -191,6 +207,19 @@
             <el-button size="small" type="primary" :disabled="detail.item.status === 3" @click="changeStatus(2)">待验收</el-button>
             <el-button size="small" type="success" :disabled="detail.item.status === 3" @click="changeStatus(3)">已闭环</el-button>
           </div>
+        </div>
+
+        <!-- 工作进展五档（V4-9）+ 追加处理记录（V4-8） -->
+        <div class="mt-4">
+          <div class="fw-bold">工作进展</div>
+          <div class="progress-btns mt-2">
+            <el-button size="small" :disabled="detail.item.status === 3" @click="addProgress('advance')">推进</el-button>
+            <el-button size="small" :disabled="detail.item.status === 3" @click="addProgress('coordinate')">协调</el-button>
+            <el-button size="small" :disabled="detail.item.status === 3" @click="addProgress('wait')">等待</el-button>
+            <el-button size="small" type="danger" plain :disabled="detail.item.status === 3" @click="addProgress('blocked')">受阻</el-button>
+            <el-button size="small" type="success" plain :disabled="detail.item.status === 3" @click="addProgress('done')">完成</el-button>
+          </div>
+          <div class="text-muted mt-1">「完成」回写待办状态为待验收；「受阻」只留痕不改状态</div>
         </div>
 
         <div class="mt-4">
@@ -217,12 +246,16 @@
         </div>
 
         <div class="mt-4">
-          <div class="fw-bold">时间线</div>
+          <div class="fw-bold">时间线（只追加，不可删改）</div>
+          <div class="record-input mt-2">
+            <el-input v-model="detail.newRecordNote" size="small" placeholder="追加处理记录：描述（动作可选）" @keyup.enter="appendRecord" />
+            <el-button size="small" type="primary" :loading="detail.appending" @click="appendRecord">追加记录</el-button>
+          </div>
           <el-timeline class="mt-2">
             <el-timeline-item v-for="rec in detail.records" :key="rec.id" :timestamp="rec.createdAt">
               {{ rec.act }}
               <span v-if="rec.operatorName" class="ml-1 text-muted">— {{ rec.operatorName }}</span>
-              <div v-if="rec.content" class="text-muted">{{ rec.content }}</div>
+              <div v-if="rec.note" class="text-muted">{{ rec.note }}</div>
             </el-timeline-item>
           </el-timeline>
         </div>
@@ -270,7 +303,9 @@ const queryParams = reactive({
   priority: undefined as number | undefined,
   overdueOnly: false,
   stalledOnly: false,
-  openOnly: false
+  openOnly: false,
+  dueTodayOnly: false,
+  meetingTodayOnly: false
 });
 
 const form = reactive<any>({
@@ -297,10 +332,13 @@ const detail = reactive<any>({
   loading: false,
   title: '',
   item: {},
+  chain: {},
   assignees: [],
   records: [],
   progress: { total: 0, done: 0, undone: 0 },
-  newAssigneeId: ''
+  newAssigneeId: '',
+  newRecordNote: '',
+  appending: false
 });
 
 /** 闭环门槛：参与人未全部完成 → 返回提示文案（按钮置灰，V3-10） */
@@ -342,6 +380,8 @@ async function getList() {
     if (queryParams.overdueOnly) params.overdueOnly = true;
     if (queryParams.stalledOnly) params.stalledOnly = true;
     if (queryParams.openOnly) params.openOnly = true;
+    if (queryParams.dueTodayOnly) params.dueTodayOnly = true;
+    if (queryParams.meetingTodayOnly) params.meetingTodayOnly = true;
     // 工单中心 / 问题销项 默认看全部（含已闭环）
     if (view.value !== 'mine') params.includeClosed = true;
     const res: any = await request({ url: '/mowork/item/list', method: 'get', params });
@@ -361,6 +401,8 @@ function resetQuery() {
   queryParams.overdueOnly = false;
   queryParams.stalledOnly = false;
   queryParams.openOnly = false;
+  queryParams.dueTodayOnly = false;
+  queryParams.meetingTodayOnly = false;
   getList();
 }
 
@@ -505,18 +547,54 @@ async function openDetail(row: any) {
 async function refreshDetail(id: string | number) {
   detail.loading = true;
   try {
-    const [it, as, rec, prog]: any[] = await Promise.all([
+    const [it, as, rec, prog, det]: any[] = await Promise.all([
       request({ url: `/mowork/item/${id}`, method: 'get' }),
       request({ url: `/mowork/item/${id}/assignees`, method: 'get' }),
       request({ url: `/mowork/item/${id}/records`, method: 'get' }),
-      request({ url: `/mowork/item/${id}/progress`, method: 'get' })
+      request({ url: `/mowork/item/${id}/progress`, method: 'get' }),
+      request({ url: `/mowork/workspace/item/${id}/detail`, method: 'get' })
     ]);
     detail.item = it.data || detail.item;
     detail.assignees = as.data || [];
     detail.records = rec.data || [];
     detail.progress = prog.data || { total: 0, done: 0, undone: 0 };
+    detail.chain = det.data?.chain || {};
   } finally {
     detail.loading = false;
+  }
+}
+
+/** 工作进展五档（V4-9）：推进/协调/等待/受阻/完成 */
+async function addProgress(progress: string) {
+  const note = detail.newRecordNote;
+  try {
+    await request({ url: `/mowork/item/${detail.item.id}/progress`, method: 'post', data: { progress, note } });
+    ElMessage.success('进展已记录');
+    detail.newRecordNote = '';
+    await refreshDetail(detail.item.id);
+    getList();
+  } catch (e: any) {
+    ElMessage.error(e?.message || '进展记录失败');
+  }
+}
+
+/** 追加处理记录（V4-8，只追加不可删改） */
+async function appendRecord() {
+  const note = String(detail.newRecordNote || '').trim();
+  if (!note) {
+    ElMessage.warning('请填写处理记录内容');
+    return;
+  }
+  detail.appending = true;
+  try {
+    await request({ url: `/mowork/item/${detail.item.id}/records`, method: 'post', data: { act: '处理记录', note } });
+    ElMessage.success('已追加记录');
+    detail.newRecordNote = '';
+    await refreshDetail(detail.item.id);
+  } catch (e: any) {
+    ElMessage.error(e?.message || '追加记录失败');
+  } finally {
+    detail.appending = false;
   }
 }
 
@@ -576,6 +654,8 @@ function syncQueryFromRoute() {
   queryParams.overdueOnly = q.overdueOnly === 'true' || q.overdueOnly === '1';
   queryParams.stalledOnly = q.stalledOnly === 'true' || q.stalledOnly === '1';
   queryParams.openOnly = q.openOnly === 'true' || q.openOnly === '1';
+  queryParams.dueTodayOnly = q.dueToday === 'true' || q.dueToday === '1';
+  queryParams.meetingTodayOnly = q.meetingToday === 'true' || q.meetingToday === '1';
 }
 
 onMounted(() => {
@@ -583,7 +663,7 @@ onMounted(() => {
   getList();
 });
 watch(
-  [() => route.query.view, () => route.path],
+  [() => route.query.view, () => route.path, () => route.query.keyword, () => route.query.overdueOnly, () => route.query.stalledOnly, () => route.query.openOnly, () => route.query.dueToday, () => route.query.meetingToday, () => route.query.status, () => route.query.priority],
   () => {
     syncQueryFromRoute();
     getList();
@@ -600,5 +680,44 @@ watch(
   display: flex;
   gap: 8px;
   align-items: center;
+}
+.record-input {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.record-input .el-textarea,
+.record-input .el-input {
+  flex: 1;
+}
+.chain-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+.chain-node {
+  background: var(--el-fill-color-light);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+.chain-node.chain-self {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+.chain-k {
+  color: var(--el-text-color-secondary);
+  margin-right: 6px;
+  font-size: 12px;
+}
+.chain-arrow {
+  color: var(--el-text-color-secondary);
+}
+.progress-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 </style>

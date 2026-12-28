@@ -36,6 +36,28 @@ public interface IWorkItemService {
     /** 追加记录（只追加，数据库层禁改删） */
     Long appendRecord(Long workItemId, Integer type, String act, String note, Long operatorId);
 
+    /**
+     * 手动追加一条处理记录（P6-13）：type=1 记录，写时间线 + 自动记工作日志
+     *
+     * @param workItemId 工作项
+     * @param act        动作（可空，默认「处理记录」）
+     * @param note       说明（必填）
+     * @param operatorId 操作人 member.id
+     */
+    Long appendManualRecord(Long workItemId, String act, String note, Long operatorId);
+
+    /**
+     * 工作进展五档（P6-4 / V4-9）
+     * <p>推进 / 协调 / 等待 / 受阻 / 完成 → 均写入 record 时间线；</p>
+     * <p>「完成」回写待办状态（→ 待验收 2）；「受阻」**不改**状态</p>
+     *
+     * @param workItemId 工作项
+     * @param progress   五档进展：advance / coordinate / wait / blocked / done
+     * @param note       说明（可空）
+     * @param operatorId 操作人
+     */
+    void addProgress(Long workItemId, String progress, String note, Long operatorId);
+
     /** 状态回写（列表状态只读，只能走这里） */
     void changeStatus(Long id, Integer status, Long operatorMemberId);
 

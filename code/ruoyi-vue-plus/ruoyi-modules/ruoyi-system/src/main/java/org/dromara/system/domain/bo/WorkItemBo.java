@@ -72,6 +72,12 @@ public class WorkItemBo implements Serializable {
     private Boolean stalledOnly;
     /** 未闭环筛选：true 只看未闭环（status != 3），看板 KPI「进行中」下钻用 */
     private Boolean openOnly;
+
+    /** 只看今天到期（工作台「今日待办」下钻） */
+    private Boolean dueTodayOnly;
+
+    /** 只看今天有会议来源（工作台「今日日程」下钻） */
+    private Boolean meetingTodayOnly;
     /** 关键字（编号/标题/来源） */
     private String keyword;
     /** 需要排除的关闭态（我的待办默认排除已闭环） */
