@@ -66,6 +66,12 @@ public class DingTalkPushServiceImpl implements IDingTalkPushService {
         body.put("subject", subject);
         body.put("description", desc == null ? "" : desc);
         body.put("sourceId", sourceId);
+        // V5-4 前提：钉钉自 2024-02-01 起 detailUrl 为必填（工作待办）；
+        // 且只有带 detailUrl 的待办才能被 org/tasks/query 查到 → 完成回写轮询才拿得到 isDone。
+        Map<String, Object> detailUrl = new LinkedHashMap<>();
+        detailUrl.put("pcUrl", props.getTodoDetailPcUrl());
+        detailUrl.put("appUrl", props.getTodoDetailAppUrl());
+        body.put("detailUrl", detailUrl);
         if (dueTime != null) {
             body.put("dueTime", dueTime);
         }

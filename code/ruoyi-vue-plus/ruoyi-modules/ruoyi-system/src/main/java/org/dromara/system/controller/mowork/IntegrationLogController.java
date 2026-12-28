@@ -29,6 +29,7 @@ import java.util.Map;
 public class IntegrationLogController extends BaseController {
 
     private final IIntegrationLogService integrationLogService;
+    private final org.dromara.system.service.ITodoDoneCallbackService todoDoneCallbackService;
 
     /** 统计四数：本月调用 / 成功率 / 失败 / 合并 */
     @SaCheckPermission("mowork:integration:view")
@@ -61,5 +62,13 @@ public class IntegrationLogController extends BaseController {
     @PostMapping("/retry-all")
     public R<Map<String, Object>> retryAll() {
         return R.ok(integrationLogService.retryAllFailed());
+    }
+
+    /** V5-4：手动触发一次「钉钉待办完成 → 平台回写」轮询（dryRun=true 只统计不写库） */
+    @SaCheckPermission("mowork:integration:retry")
+    @Log(title = "钉钉待办完成回写轮询", businessType = BusinessType.UPDATE)
+    @PostMapping("/todo-callback")
+    public R<Map<String, Object>> todoCallback(@RequestParam(required = false, defaultValue = "false") boolean dryRun) {
+        return R.ok(todoDoneCallbackService.pollOnce(dryRun));
     }
 }

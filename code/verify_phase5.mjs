@@ -1,6 +1,33 @@
 // Phase 5 钉钉集成接口验收：V5-1 ~ V5-10（V5-11 回归见 verify_phase1~4）
 // 用法：node verify_phase5.mjs
+import fs from 'node:fs';
 import { plain, sql, sqlTry, check, results, loginAs, summary, BASE } from './verify_phase5_lib.mjs';
+
+// 真钉钉接口：把某 unionId 下 sourceId 对应的待办标为已完成（模拟用户在钉钉点完成）
+async function markTodoDone(unionId, sourceId) {
+  const yml = fs.readFileSync('D:/WorkBuddy/Wei/2026_12_08_10-32-53/code/ruoyi-vue-plus/config/application-dev.yml', 'utf8');
+  const clientId = (yml.match(/client-id:\s*(\S+)/) || [])[1];
+  const clientSecret = (yml.match(/client-secret:\s*(\S+)/) || [])[1];
+  const tr = await fetch('https://api.dingtalk.com/v1.0/oauth2/accessToken', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ appKey: clientId, appSecret: clientSecret })
+  });
+  const tok = await tr.json();
+  const H = { 'Content-Type': 'application/json', 'x-acs-dingtalk-access-token': tok.accessToken };
+  const q = await fetch(`https://api.dingtalk.com/v1.0/todo/users/${unionId}/org/tasks/query`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ isDone: false, nextToken: '0', roleTypes: [['participant']] })
+  });
+  const j = await q.json();
+  const card = (j.todoCards || []).find(c => c.sourceId === sourceId);
+  if (!card) return { ok: false, err: 'task not found in org/tasks/query', sourceId };
+  const up = await fetch(`https://api.dingtalk.com/v1.0/todo/users/${unionId}/tasks/${card.taskId}`, {
+    method: 'PUT', headers: H, body: JSON.stringify({ done: true })
+  });
+  const ut = await up.text();
+  let uj = null; try { uj = JSON.parse(ut); } catch {}
+  return { ok: up.status === 200 && uj?.result === true, status: up.status, taskId: card.taskId };
+}
 
 const tokenAdmin = await loginAs('admin');
 const tokenTest = await loginAs('test');
@@ -59,15 +86,27 @@ const hasWu = detail1.some(d => d.sourceId === `work_item_${itemId}_${MEMBER_WU}
 check('V5-3b 责任人 sourceId=work_item_{id}_{责任人ID}', hasKong, JSON.stringify(detail1.map(d => d.sourceId)));
 check('V5-3c 参与人 sourceId=work_item_{id}_{memberId}', hasWu, JSON.stringify(detail1.map(d => d.sourceId)));
 
-// ================= V5-4 完成回写（⚠ 未打通钉钉回调，如实标注） =================
-// 现状：钉钉端「待办完成」事件尚未接入平台——Stream 订阅 SDK 离线仓库无包（无法编译），
-//      轮询待办查询接口 POST /v1.0/todo/users/{unionId}/org/tasks/query 实测 403 缺 Todo.Todo.Read 权限。
-// 因此本项只验证「平台侧本地状态回写链路」可用；真正的「钉钉端点完成 → 平台回写」需开通权限后补做。
-r = await plain('PUT', `/mowork/item/${itemId}/status`, tokenAdmin, { status: 2 });
-check('V5-4a 平台侧本地状态回写接口可用（⚠ 非钉钉回调）', r.json?.code === 200, `code=${r.json?.code}`);
-// 待办推送成功记录（仅证明待办已推到钉钉，不构成完成回写证据）
-const doneLog = sql(`SELECT COUNT(*) FROM integration_log WHERE channel='todo' AND biz_type='work_item' AND biz_id=${itemId} AND result='success'`)[0] || '0';
-check('V5-4b 待办推送成功记录存在（⚠ 非完成回调记录）', Number(doneLog) >= 1, `count=${doneLog}`);
+// ================= V5-4 完成回写（钉钉待办完成 → 平台回写） =================
+// 链路：钉钉端把待办标完成 → 轮询 org/tasks/query(isDone=true, roleTypes=participant) → 按 sourceId 回写
+// 前置：待办带 detailUrl（pushTodo 已补）；应用开通 Todo.Todo.Read（403 缺权限时查不到）。
+// 这里用「真钉钉接口」把责任人的待办标完成（模拟用户在钉钉客户端点完成），再触发轮询。
+const doneSource = `work_item_${itemId}_${MEMBER_KONG}`;
+const ddDone = await markTodoDone(UNION_KONG, doneSource);
+check('V5-4a 钉钉端把待办标为已完成（真接口）', ddDone.ok === true, JSON.stringify(ddDone));
+
+const stBefore = sql(`SELECT status FROM work_item WHERE id=${itemId}`)[0] || '';
+r = await plain('POST', '/mowork/integration/todo-callback?dryRun=false', tokenAdmin);
+const poll = r.json?.data || {};
+check('V5-4b 轮询接口可调（扫描到已完成待办并命中 sourceId）', r.json?.code === 200 && (poll.matched || 0) >= 1,
+  `matched=${poll.matched} rewritten=${poll.rewritten}`);
+const stAfter = sql(`SELECT status FROM work_item WHERE id=${itemId}`)[0] || '';
+check('V5-4c 责任人待办完成 → 工作项回写（在办1 → 待验收2）', stBefore === '1' && stAfter === '2',
+  `before=${stBefore} after=${stAfter}`);
+// 幂等：再轮询一次不应重复改写
+r = await plain('POST', '/mowork/integration/todo-callback?dryRun=false', tokenAdmin);
+const poll2 = r.json?.data || {};
+check('V5-4d 重复轮询幂等（已回写不重复改）', r.json?.code === 200 && (poll2.rewritten || 0) === 0,
+  `rewritten=${poll2.rewritten}`);
 
 // ================= V5-5 日程写入 + x-client-token 幂等 =================
 // 造会议（直接 SQL，避免缺会议创建接口；host=孔祥龙，attendee=吴桂林）
