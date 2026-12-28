@@ -38,6 +38,7 @@ public class WorkItemController extends BaseController {
     private final IWorkItemService workItemService;
     private final IWorkItemAssigneeService assigneeService;
     private final MoworkUserContext userContext;
+    private final org.dromara.system.service.IDingTalkNotifyService dingTalkNotifyService;
 
     /** 列表（view = mine / work / issue） */
     @SaCheckPermission("mowork:item:list")
@@ -219,5 +220,16 @@ public class WorkItemController extends BaseController {
         String note = body == null ? null : body.get("note");
         workItemService.addProgress(id, progress, note, me);
         return R.ok();
+    }
+
+    // ============ Phase 5：钉钉推送（P14-2 待办 / P6-23 多人按人推） ============
+
+    /** 推送工作项到钉钉待办（责任人 + 参与人逐个按人推；sourceId 稳定幂等） */
+    @SaCheckPermission("mowork:item:push")
+    @Log(title = "钉钉推送工作项", businessType = BusinessType.INSERT)
+    @PostMapping("/{id}/push")
+    public R<Map<String, Object>> pushDingtalk(@PathVariable Long id) {
+        Long me = userContext.currentMemberId(null);
+        return R.ok(dingTalkNotifyService.pushWorkItem(id, me));
     }
 }

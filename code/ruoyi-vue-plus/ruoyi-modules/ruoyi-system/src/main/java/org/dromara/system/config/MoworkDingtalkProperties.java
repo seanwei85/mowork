@@ -21,8 +21,14 @@ public class MoworkDingtalkProperties {
     /** 企业内部应用 AppSecret（原 Client Secret） */
     private String clientSecret;
 
+    /** 企业内部应用 AgentId（工作通知用） */
+    private String agentId;
+
     /** 根部门 id，默认 1 */
     private Long rootDeptId = 1L;
+
+    /** 钉钉 API 月调用配额（用于集成日志页配额监控与 ≥80% 告警；可按企业实际额度调整） */
+    private Long monthlyQuota = 10000L;
 
     /** 是否启用钉钉能力（默认按 clientId 是否配置判断） */
     public boolean isConfigured() {

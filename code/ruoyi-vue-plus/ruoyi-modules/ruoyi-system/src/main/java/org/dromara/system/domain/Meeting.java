@@ -39,6 +39,9 @@ public class Meeting implements Serializable {
 
     private String dingtalkEventId;
 
+    /** 钉钉日程事件 ID（按人记录：memberId -> eventId，JSON） */
+    private String dingtalkEventIds;
+
     private String xClientToken;
 
     /** 0 未同步 / 1 已同步 / 2 失败 */

@@ -60,6 +60,12 @@ public class WorkItem implements Serializable {
     /** 钉钉推送 0 未推 / 1 已推 / 2 失败 */
     private Integer ddStatus;
 
+    /** 钉钉待办幂等键（业务类型_业务ID，稳定） */
+    private String ddSourceId;
+
+    /** 最近推送钉钉时间 */
+    private LocalDateTime ddPushedAt;
+
     /** 是否周期 0 否 / 1 是（列名避开 MySQL 保留字 repeat） */
     private Integer isRepeat;
 

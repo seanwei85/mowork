@@ -143,12 +143,14 @@ if (dingConfigured) {
   const m0 = members[0] || {};
   check('成员字段完整（姓名/userid/unionid/部门）', !!m0.name && !!m0.dingtalkUserid && !!m0.unionid && !!m0.dept,
     `name=${m0.name} uid=${m0.dingtalkUserid} dept=${m0.dept} title=${m0.title === null ? '(钉钉未下发)' : m0.title}`);
-  // 单位标注：把第一个成员 unitId 改为运维单位再还原
+  // 单位标注：把第一个成员 unitId 改为运维单位再还原（role 保持原值，不能把管理员改成成员）
   const opsUnit = units.find(u => u.code === 'ops_vendor');
-  r = await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: opsUnit?.id, role: 3, status: 1 });
+  const origUnitId = m0.unitId;
+  const origRole = m0.role;
+  r = await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: opsUnit?.id, role: origRole, status: 1 });
   const after = await plain('GET', `/mowork/member/${m0.id}`, token);
   check('成员单位可标注落库', r.json?.code === 200 && after.json?.data?.unitId === opsUnit?.id, `unitName=${after.json?.data?.unitName}`);
-  await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: units.find(u => u.code === 'facility_center')?.id, role: 3, status: 1 });
+  await plain('PUT', '/mowork/member', token, { id: m0.id, unitId: origUnitId, role: origRole, status: 1 });
 }
 
 // 15. 钉钉免登：假 authCode 被拒 / 未认领提示

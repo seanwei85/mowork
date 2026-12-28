@@ -98,7 +98,7 @@
             <span v-else>—</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" align="center" fixed="right">
+        <el-table-column label="操作" width="360" align="center" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" icon="View" @click="openDetail(row)">详情</el-button>
             <el-button v-hasPermi="['mowork:item:edit']" link type="primary" icon="Edit" @click="handleUpdate(row)">修改</el-button>
@@ -114,6 +114,7 @@
               </span>
             </el-tooltip>
             <el-button v-if="row.isRepeat === 1 && row.status !== 3 && row.isOwner !== false" v-hasPermi="['mowork:item:edit']" link type="warning" icon="RefreshRight" @click="handleNextRound(row)">下一轮</el-button>
+            <el-button v-hasPermi="['mowork:item:push']" link type="primary" icon="Promotion" @click="handlePush(row)">推钉钉</el-button>
             <el-button v-hasPermi="['mowork:item:remove']" link type="danger" icon="Delete" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -534,6 +535,22 @@ function handleNextRound(row: any) {
       getList();
     })
     .catch(() => {});
+}
+
+/** 推送工作项到钉钉待办（Phase 5；责任人 + 参与人按人推，sourceId 幂等） */
+async function handlePush(row: any) {
+  try {
+    const res: any = await request({ url: `/mowork/item/${row.id}/push`, method: 'post' });
+    const data = res?.data || res || {};
+    if (data.ok) {
+      ElMessage.success(`已推送：新推 ${data.pushed || 0}，合并 ${data.merged || 0}，失败 ${data.failed || 0}`);
+    } else {
+      ElMessage.warning(`推送完成但有失败：新推 ${data.pushed || 0}，合并 ${data.merged || 0}，失败 ${data.failed || 0}`);
+    }
+    getList();
+  } catch (e: any) {
+    ElMessage.error(e?.message || '推送失败');
+  }
 }
 
 async function openDetail(row: any) {
