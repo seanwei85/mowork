@@ -31,6 +31,7 @@ public class WorkspaceServiceImpl implements IWorkspaceService {
     private final DcimAlarmMapper dcimAlarmMapper;
     private final MeetingMapper meetingMapper;
     private final IBroadcastService broadcastService;
+    private final org.dromara.system.service.ISysConfigService configService;
 
     private static final String[] WEEKDAYS = {"星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"};
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -167,10 +168,32 @@ public class WorkspaceServiceImpl implements IWorkspaceService {
 
     // ==================== DCIM 告警卡 ====================
 
+    /**
+     * DCIM 是否已接入（Phase 7 口径）：开关 mowork.dcim.enabled=true 且镜像表有数据才算接入。
+     * 注意：selectConfigByKey 带 @Cacheable(sys_config)，外部改库后需清缓存（CacheUtils.evict）
+     */
+    private boolean dcimConnected() {
+        boolean enabled = false;
+        try {
+            enabled = "true".equalsIgnoreCase(configService.selectConfigByKey("mowork.dcim.enabled"));
+        } catch (Exception e) {
+            enabled = false;
+        }
+        if (!enabled) {
+            return false;
+        }
+        try {
+            return dcimAlarmMapper.selectCount(null) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     @Override
     public Map<String, Object> alarmCard() {
         List<DcimAlarm> alarms = dcimAlarmMapper.selectList(new LambdaQueryWrapper<DcimAlarm>()
             .orderByAsc(DcimAlarm::getAlarmTime).orderByAsc(DcimAlarm::getId));
+        boolean connected = dcimConnected();
         // 未闭环 = status 1 待处理 / 2 已转工单 / 3 已合并（4 已恢复算闭环）
         List<DcimAlarm> openAlarms = alarms.stream()
             .filter(a -> a.getStatus() == null || a.getStatus() != 4)
@@ -183,6 +206,9 @@ public class WorkspaceServiceImpl implements IWorkspaceService {
             }
         }
         Map<String, Object> card = new LinkedHashMap<>();
+        // Phase 7 占位口径（P5-6）：未接入时工作台显示「DCIM 未接入」，不算条数/级别
+        card.put("connected", connected);
+        card.put("hint", connected ? null : "DCIM 未接入（Phase 8 接入 DCIM 北向 API 后显示真实告警）");
         card.put("openCount", openAlarms.size());
         card.put("totalCount", alarms.size());
         card.put("urgentCount", openAlarms.stream().filter(a -> a.getSeverity() != null && a.getSeverity() == 1).count());

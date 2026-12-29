@@ -131,14 +131,20 @@
         </div>
       </div>
 
-      <!-- DCIM 今日告警卡（V4-1 / P5-6 可下钻） -->
+      <!-- DCIM 今日告警卡（V4-1 / P5-6 可下钻；Phase 7 V7-1 占位：未接入显示「DCIM 未接入」） -->
       <div class="card">
         <div class="card-head">
           <h3>DCIM 今日告警</h3>
-          <span class="card-sub">未闭环 {{ alarmCard.openCount }} 条 · 最高级别 {{ alarmCard.highestLevelName || '无' }}</span>
+          <span class="card-sub" v-if="alarmCard.connected !== false">未闭环 {{ alarmCard.openCount }} 条 · 最高级别 {{ alarmCard.highestLevelName || '无' }}</span>
+          <span class="card-sub" v-else>最高级别 {{ alarmCard.highestLevelName || '无' }}</span>
           <span class="card-link" @click="jumpAlarm">全部 →</span>
         </div>
-        <div class="alarm-list">
+        <div v-if="alarmCard.connected === false" class="dcim-placeholder" @click="jumpAlarm">
+          <div class="dcim-placeholder-title">DCIM 未接入</div>
+          <div class="dcim-placeholder-hint">{{ alarmCard.hint || 'Phase 8 接入 DCIM 北向 API 后显示真实告警' }}</div>
+          <el-button type="primary" link size="small">前往 DCIM 异常接入 →</el-button>
+        </div>
+        <div v-else class="alarm-list">
           <div v-if="!alarmCard.items || !alarmCard.items.length" class="empty-tip">暂无未闭环告警</div>
           <div v-for="a in alarmCard.items" :key="a.id" class="alarm-row" @click="jumpAlarm">
             <el-tag size="small" :type="a.severity === 1 ? 'danger' : a.severity === 2 ? 'warning' : 'info'">{{ a.levelName }}</el-tag>
@@ -191,7 +197,7 @@ function dayLabel(dateStr: string) {
 const kpis = ref<Record<string, number>>({});
 const todayList = ref<any[]>([]);
 const openOverview = ref<Record<string, number>>({ total: 0, overdue: 0, stalled: 0 });
-const alarmCard = ref<any>({ openCount: 0, totalCount: 0, urgentCount: 0, highestLevel: null, highestLevelName: '无', items: [] });
+const alarmCard = ref<any>({ connected: false, hint: '', openCount: 0, totalCount: 0, urgentCount: 0, highestLevel: null, highestLevelName: '无', items: [] });
 const reminders = ref<any[]>([]);
 const broadcasts = ref<any[]>([]);
 
@@ -465,6 +471,9 @@ onUnmounted(() => {
 .todo-due { font-size: 12px; color: var(--el-text-color-secondary); width: 92px; text-align: right; }
 .todo-due.overdue { color: var(--el-color-danger); font-weight: 600; }
 .todo-assignee { font-size: 12px; color: var(--el-text-color-secondary); width: 60px; text-align: right; }
+.dcim-placeholder { padding: 14px 8px; text-align: center; cursor: pointer; border: 1px dashed var(--el-border-color); border-radius: 6px; }
+.dcim-placeholder-title { font-size: 14px; font-weight: 600; color: var(--el-text-color-primary); }
+.dcim-placeholder-hint { font-size: 12px; color: var(--el-text-color-secondary); margin: 6px 0 4px; }
 .alarm-list .alarm-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--el-border-color-lighter); cursor: pointer; }
 .alarm-title { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alarm-site { font-size: 12px; color: var(--el-text-color-secondary); }
