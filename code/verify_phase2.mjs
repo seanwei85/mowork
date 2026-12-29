@@ -101,10 +101,10 @@ const ms = Date.now() - t0;
 check('V2-7 10 万条 work_item 列表查询 < 500ms', Number(perfCnt) >= 100000 && ms < 500, `rows=${perfCnt} 查询 ${ms}ms 命中=${perfRes}`);
 sql(`DELETE FROM work_item WHERE code LIKE 'PERF-%'`);
 
-// V2-8 seed
-const seed = sql(`SELECT (SELECT COUNT(*) FROM work_item), (SELECT COUNT(*) FROM project), (SELECT COUNT(*) FROM dcim_alarm), (SELECT COUNT(*) FROM site), (SELECT COUNT(*) FROM device), (SELECT COUNT(*) FROM work_item_assignee), (SELECT COUNT(*) FROM meeting)`);
+// V2-8 seed（口径：只数未软删的 work_item —— 阶段 9 回归会留下 deleted=1 的软删测试母单，属「只追加」预期的残留，不算有效数据）
+const seed = sql(`SELECT (SELECT COUNT(*) FROM work_item WHERE deleted=0), (SELECT COUNT(*) FROM project), (SELECT COUNT(*) FROM dcim_alarm), (SELECT COUNT(*) FROM site), (SELECT COUNT(*) FROM device), (SELECT COUNT(*) FROM work_item_assignee), (SELECT COUNT(*) FROM meeting)`);
 const [w, p, a, s2, d2, wa, mt] = seed.split('\t').map(Number);
-check('V2-8 演示数据 seed（10 事项+3 项目+5 告警）', w === 10 && p === 3 && a === 5, `work_item=${w} project=${p} alarm=${a} site=${s2} device=${d2} assignee=${wa} meeting=${mt}`);
+check('V2-8 演示数据 seed（10 事项+3 项目+5 告警，未软删口径）', w === 10 && p === 3 && a === 5, `work_item(deleted=0)=${w} project=${p} alarm=${a} site=${s2} device=${d2} assignee=${wa} meeting=${mt}`);
 
 // V2-9 dict_unit 预置 4 条 + 可扩展
 const builtin = sql(`SELECT COUNT(*) FROM dict_unit WHERE is_builtin=1 AND status=1`);

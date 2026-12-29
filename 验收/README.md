@@ -43,6 +43,7 @@ Phase9_验收表_YYYYMMDD.md
 | Phase 8 | — | **缺位（未实施）**：缺 E0-1 共济 DCIM 北向 API 接口清单；无验收表 / `verify_phase8.mjs` / DCIM 适配层。按缺位记录，退路=人工导入告警表 / 手工补数 |
 | Phase 9 | Phase9_验收表_20261229.md | **已测项通过 / 上线待甲方**：V9-1/2/3/4/5 通过（接口 31+11+57 + 页面 14，Phase 1–7 回归全绿）；V9-6 内网部署与 V9-8 上线签字待甲方；V9-7 如实（5 个可登录账号 vs 20）。**未上线** |
 | Phase 10 | Phase10_验收表_20261229.md | **通过**（技术收敛 · A 批）：V10-A1 广播→sys_notice+sys_message（14 项）、V10-A2 单位字典→若依字典（14 项）、V10-A3 组织→sys_dept（13 项）= 43/43 全绿；回归 Phase 1–9 共 417 项 0 FAIL |
+| Phase 10B | Phase10B_验收表_20261229.md | **通过**（B 批 零开发复用）：V10-B3 系统监控给运维人员（12 项）、V10-B4 对外联调接口文档入口（8 项）= 20/20 全绿；回归接口 460 项 + UI 77 项 0 FAIL；swagger-ui 缺依赖已如实记录 |
 
 ### 配套文档
 
@@ -53,4 +54,4 @@ Phase9_验收表_YYYYMMDD.md
 
 ### 当前使用的迁移脚本（`code/ruoyi-vue-plus/sql/mowork/`）
 
-`V1`~`V17`（V8 = 种子数据，V13 = Phase 7 DCIM 占位开关，V14 = Phase 9 数据与设置，V15 = site 补数修复，V16 = Phase 10 单位字典 mowork_unit，V17 = Phase 10 广播 notice_id 回填）。
+`V1`~`V18`（V8 = 种子数据，V13 = Phase 7 DCIM 占位开关，V14 = Phase 9 数据与设置，V15 = site 补数修复，V16 = Phase 10 单位字典 mowork_unit，V17 = Phase 10 广播 notice_id 回填，V18 = Phase 10B 系统监控授权 + 接口文档菜单）。
