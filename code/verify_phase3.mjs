@@ -320,12 +320,11 @@ const remRec = await plain('GET', `/mowork/item/${admId}/records`, AT);
 check('V3-13 移除参与人后列表无此人、时间线留痕', (afterRem.json?.data || []).length === 0 && (remRec.json?.data || []).some(x => /移除参与人/.test(x.act || '')), `assignees=${afterRem.json?.data?.length} recs=${(remRec.json?.data || []).length}`);
 
 // ---------- V3-14/15/16/17 团队看板 ----------
-// 造组织树：dept leader = test（吴桂林）；member test1/p1 挂到该 dept
-// 先确保 dept 表有该单位
-const unitId = sql(`SELECT id FROM dict_unit WHERE code='facility_center'`);
-sql(`DELETE FROM dept WHERE name LIKE 'V3T-%'`);
-sql(`INSERT INTO dept (id, parent_id, unit_id, name, leader_id, path, sort, status) VALUES (88001, NULL, ${unitId}, 'V3T-运维部', ${members.test}, '/88001/', 1, 1)`);
-sql(`INSERT INTO dept (id, parent_id, unit_id, name, leader_id, path, sort, status) VALUES (88002, 88001, ${unitId}, 'V3T-动力班组', NULL, '/88001/88002/', 1, 1)`);
+// 造组织树：sys_dept leader = test（吴桂林）；member test1/p1 挂到该 dept（Phase 10 A3：组织改走若依 sys_dept）
+// 先确保 sys_dept 里有该单位（dept_category = 单位编码）
+sql(`DELETE FROM sys_dept WHERE dept_name LIKE 'V3T-%'`);
+sql(`INSERT INTO sys_dept (dept_id, parent_id, ancestors, dept_name, dept_category, order_num, leader, status, del_flag) VALUES (88001, 0, '0,88001', 'V3T-运维部', 'facility_center', 1, ${members.test}, '0', '0')`);
+sql(`INSERT INTO sys_dept (dept_id, parent_id, ancestors, dept_name, dept_category, order_num, leader, status, del_flag) VALUES (88002, 88001, '0,88001,88002', 'V3T-动力班组', 'facility_center', 1, NULL, '0', '0')`);
 sql(`UPDATE member SET dept_id=88002 WHERE id IN (${members.test1}, ${members.p1})`);
 // test 当 leader 了 → is-leader=true
 let ilead = await plain('GET', '/mowork/teamboard/is-leader', T1T);
@@ -349,7 +348,7 @@ r = await plain('GET', `/mowork/teamboard/drill?scope=org&memberId=${members.adm
 check('V3-17 下钻树外成员被拒（403）', r.json?.code !== 200, `code=${r.json?.code} msg=${r.json?.msg}`);
 
 // V3-14 加强：KPI 与库内源数据逐项对账 + 下钻到人（树内成员）
-const orgMidsSql = sql(`SELECT m.id FROM member m JOIN dept d ON d.id=m.dept_id WHERE d.path LIKE '/88001%' OR d.id=88001`);
+const orgMidsSql = sql(`SELECT m.id FROM member m JOIN sys_dept d ON d.dept_id=m.dept_id WHERE (d.ancestors LIKE '0,88001%' OR d.dept_id=88001) AND d.del_flag='0'`);
 const orgIdSet = orgMidsSql.split('\n').map(s => s.trim()).filter(Boolean);
 const dbTotal = Number(sql(`SELECT COUNT(*) FROM work_item WHERE deleted=0 AND assignee_id IN (${orgIdSet.join(',')})`));
 check('V3-14 组织树 KPI.total = 库内该子树成员事项数',
@@ -518,7 +517,7 @@ sql(`DELETE FROM work_item WHERE title LIKE 'V3TEST-%'`);
 sql(`DELETE FROM log_summary WHERE owner_id=${adminMember} AND period_key='2026-12-27'`);
 sql(`DELETE FROM log_entry WHERE owner_id=${adminMember}`);
 sql(`DELETE FROM log_entry WHERE title LIKE 'V3TEST%'`);
-sql(`DELETE FROM dept WHERE name LIKE 'V3T-%'`);
+sql(`DELETE FROM sys_dept WHERE dept_name LIKE 'V3T-%'`);
 sql(`UPDATE member SET dept_id=NULL WHERE id IN (${members.test}, ${members.test1}, ${members.p1})`);
 sql(`UPDATE llm_config SET enabled=0, api_key=NULL, base_url=NULL WHERE owner_id=${adminMember}`);
 

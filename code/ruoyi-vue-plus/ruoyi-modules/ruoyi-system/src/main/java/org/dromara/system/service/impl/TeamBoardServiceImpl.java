@@ -3,10 +3,10 @@ package org.dromara.system.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.system.domain.Dept;
+import org.dromara.system.domain.SysDept;
 import org.dromara.system.domain.Member;
 import org.dromara.system.domain.WorkItem;
-import org.dromara.system.mapper.DeptMapper;
+import org.dromara.system.mapper.SysDeptMapper;
 import org.dromara.system.mapper.MemberMapper;
 import org.dromara.system.mapper.WorkItemMapper;
 import org.dromara.system.service.ITeamBoardService;
@@ -30,16 +30,18 @@ public class TeamBoardServiceImpl implements ITeamBoardService {
 
     private final WorkItemMapper workItemMapper;
     private final MemberMapper memberMapper;
-    private final DeptMapper deptMapper;
+    private final SysDeptMapper sysDeptMapper;
 
     private static final int STALL_DAYS = 7;
 
+    /** Phase 10 A3：组织树改走若依 sys_dept（leader = sys_dept.leader，status '0'=正常，ancestors='0,..,id'） */
     @Override
     public boolean isLeader(Long me) {
         if (me == null) {
             return false;
         }
-        Long c = deptMapper.selectCount(new LambdaQueryWrapper<Dept>().eq(Dept::getLeaderId, me));
+        Long c = sysDeptMapper.selectCount(new LambdaQueryWrapper<SysDept>()
+            .eq(SysDept::getLeader, me).eq(SysDept::getDelFlag, "0"));
         return c != null && c > 0;
     }
 
@@ -48,20 +50,19 @@ public class TeamBoardServiceImpl implements ITeamBoardService {
         if (me == null) {
             return List.of();
         }
-        List<Dept> myDepts = deptMapper.selectList(new LambdaQueryWrapper<Dept>()
-            .eq(Dept::getLeaderId, me).eq(Dept::getStatus, 1));
+        List<SysDept> myDepts = sysDeptMapper.selectList(new LambdaQueryWrapper<SysDept>()
+            .eq(SysDept::getLeader, me).eq(SysDept::getStatus, "0").eq(SysDept::getDelFlag, "0"));
         if (myDepts.isEmpty()) {
             return List.of();
         }
         Set<Long> deptIds = new LinkedHashSet<>();
-        for (Dept d : myDepts) {
-            if (d.getPath() != null && !d.getPath().isEmpty()) {
-                // path 形如 /1/5/12/ → 前缀 /1/5/12/
-                List<Dept> sub = deptMapper.selectList(new LambdaQueryWrapper<Dept>()
-                    .likeRight(Dept::getPath, d.getPath()));
-                sub.forEach(x -> deptIds.add(x.getId()));
-            }
-            deptIds.add(d.getId());
+        for (SysDept d : myDepts) {
+            // 子树 = ancestors 以 self.ancestors 为前缀（ancestors 形如 "0,d1" 已含自身），或自身
+            String prefix = d.getAncestors() == null ? "0" : d.getAncestors();
+            List<SysDept> sub = sysDeptMapper.selectList(new LambdaQueryWrapper<SysDept>()
+                .eq(SysDept::getDelFlag, "0")
+                .and(w -> w.eq(SysDept::getDeptId, d.getDeptId()).or().likeRight(SysDept::getAncestors, prefix)));
+            sub.forEach(x -> deptIds.add(x.getDeptId()));
         }
         if (deptIds.isEmpty()) {
             return List.of();

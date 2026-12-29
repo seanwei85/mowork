@@ -21,6 +21,9 @@ public class Broadcast implements Serializable {
     @TableId(value = "id")
     private Long id;
 
+    /** 关联若依 sys_notice.notice_id（Phase 10 A1：公告主体在 sys_notice） */
+    private Long noticeId;
+
     private String title;
 
     private String content;

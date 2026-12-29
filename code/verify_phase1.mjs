@@ -86,7 +86,8 @@ check('组织树 三级', r.json?.code === 200 && !!d3, `id=${d3}`);
 
 // 8. path 正确 / 子树前缀查询
 r = await plain('GET', `/mowork/dept/${d3}`, token);
-check('三级 path 形如 /一级/二级/三级/', r.json?.data?.path === `/${d1}/${d2}/${d3}/`, r.json?.data?.path);
+// Phase 10 A3：组织改走若依 sys_dept，path = "/" + ancestors("0,d1,d2,d3") + "/" + deptId + "/"
+check('三级 path 形如 /0,d1,d2,d3/d3/', r.json?.data?.path === `/0,${d1},${d2},${d3}/${d3}/`, r.json?.data?.path);
 r = await plain('GET', `/mowork/dept/subtree/${d1}`, token);
 const sub = r.json?.data || [];
 check('子树 path 前缀查询', r.json?.code === 200 && sub.length === 3 && sub.some(x => x.id === d3), `subtreeCount=${sub.length}`);
@@ -162,6 +163,18 @@ check('钉钉免登假 authCode 被拒', r.json?.code !== 200, `code=${r.json?.c
 
 r = await encryptedPost('/auth/login', { clientId: CLIENT_ID, tenantId: '000000', grantType: 'dingtalk', code: '', uuid: '', dingtalkUserid: '__not_exist__' });
 check('钉钉免登未认领用户被拒', r.json?.code !== 200 && /未认领/.test(r.json?.msg || ''), `msg=${r.json?.msg}`);
+
+// 收尾清理（Phase 10 A3 组织改走 sys_dept：用 API 删测试节点 + 单位，再硬删逻辑删除行）
+async function cleanupP1() {
+  const { execFileSync } = await import('node:child_process');
+  const q = (s) => { try { return execFileSync('D:/WorkBuddy/_runtime/mysql-8.0.29-winx64/bin/mysql.exe', ['-h', '127.0.0.1', '-P', '3306', '-u', 'root', '-p' + (process.argv[2] || process.env.MOWORK_DB_PASS || 'admin123'), '--default-character-set=utf8mb4', '-N', '-B', 'mowork', '-e', s], { encoding: 'utf8' }).trim(); } catch { return ''; } };
+  const rows = q(`SELECT dept_id FROM sys_dept WHERE dept_name IN ('设施中心（一级）','动力运维部（二级）','暖通班组（三级）','错误跨单位') AND del_flag='0' ORDER BY LENGTH(ancestors) DESC`).split(/\r?\n/).filter(Boolean);
+  for (const id of rows) await plain('DELETE', `/mowork/dept/${id.trim()}`, token);
+  const tv = q(`SELECT id FROM dict_unit WHERE code='test_vendor'`).split(/\r?\n/).filter(Boolean)[0];
+  if (tv) await plain('DELETE', `/mowork/unit/${tv.trim()}`, token);
+  q(`DELETE FROM sys_dept WHERE dept_name IN ('设施中心（一级）','动力运维部（二级）','暖通班组（三级）','错误跨单位')`);
+}
+await cleanupP1();
 
 // 汇总
 const fails = out.filter(x => x.startsWith('FAIL')).length;

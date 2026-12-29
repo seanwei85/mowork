@@ -115,17 +115,17 @@ const ext = sql(`SELECT COUNT(*) FROM dict_unit WHERE code='v2_test_unit'`);
 check('V2-9 新增单位不改代码即可用', ext === '1', `code=v2_test_unit`);
 sql(`DELETE FROM dict_unit WHERE code='v2_test_unit'`);
 
-// V2-10 dept 自关联 + path 前缀 + leader_id 可空可设
-sql(`DELETE FROM dept WHERE name LIKE 'V2T-%'`);
-sql(`INSERT INTO dept (id, parent_id, unit_id, name, path, sort, status) VALUES (79010, NULL, 1, 'V2T-一级', '/79010/', 1, 1)`);
-sql(`INSERT INTO dept (id, parent_id, unit_id, name, path, sort, status) VALUES (79011, 79010, 1, 'V2T-二级', '/79010/79011/', 1, 1)`);
-sql(`INSERT INTO dept (id, parent_id, unit_id, name, path, sort, status) VALUES (79012, 79011, 1, 'V2T-三级', '/79010/79011/79012/', 1, 1)`);
-const sub = sql(`SELECT COUNT(*) FROM dept WHERE path LIKE '/79010/%'`);
-const leaderSet = sqlErr(`UPDATE dept SET leader_id=(SELECT id FROM member LIMIT 1) WHERE id=79010`);
-const leaderNull = sqlErr(`UPDATE dept SET leader_id=NULL WHERE id=79010`);
-check('V2-10 dept path 前缀可查子树', sub === '3', `subtree=${sub}`);
-check('V2-10 dept leader_id 可设可空', !leaderSet && !leaderNull, 'ok');
-sql(`DELETE FROM dept WHERE name LIKE 'V2T-%'`);
+// V2-10 组织树自关联 + ancestors 前缀 + leader 可空可设（Phase 10 A3：组织改走若依 sys_dept；dept 表已弃用）
+sql(`DELETE FROM sys_dept WHERE dept_name LIKE 'V2T-%'`);
+sql(`INSERT INTO sys_dept (dept_id, parent_id, ancestors, dept_name, dept_category, order_num, status, del_flag) VALUES (79010, 0, '0,79010', 'V2T-一级', 'facility_center', 1, '0', '0')`);
+sql(`INSERT INTO sys_dept (dept_id, parent_id, ancestors, dept_name, dept_category, order_num, status, del_flag) VALUES (79011, 79010, '0,79010,79011', 'V2T-二级', 'facility_center', 1, '0', '0')`);
+sql(`INSERT INTO sys_dept (dept_id, parent_id, ancestors, dept_name, dept_category, order_num, status, del_flag) VALUES (79012, 79011, '0,79010,79011,79012', 'V2T-三级', 'facility_center', 1, '0', '0')`);
+const sub = sql(`SELECT COUNT(*) FROM sys_dept WHERE ancestors LIKE '0,79010%' AND del_flag='0'`);
+const leaderSet = sqlErr(`UPDATE sys_dept SET leader=(SELECT id FROM member LIMIT 1) WHERE dept_id=79010`);
+const leaderNull = sqlErr(`UPDATE sys_dept SET leader=NULL WHERE dept_id=79010`);
+check('V2-10 组织树 ancestors 前缀可查子树', sub === '3', `subtree=${sub}`);
+check('V2-10 组织树 leader 可设可空', !leaderSet && !leaderNull, 'ok');
+sql(`DELETE FROM sys_dept WHERE dept_name LIKE 'V2T-%'`);
 
 // V2-2 文档↔库 逐表对账（19 张表字段集合必须与《数据库设计.md》v1.5 表格一致）
 // 抽出文档每张表「| `字段` |」行（只取字段表：每字段 4 列，表头是「| 字段 | 类型 | 约束 | 说明 |」）
