@@ -42,6 +42,15 @@ public class WorkspacePref implements Serializable {
 
     private LocalDateTime weatherCachedAt;
 
+    /** §13 P13-6 提醒方式：页面内弹窗 1 开 / 0 关 */
+    private Integer notifyPopup;
+
+    /** §13 P13-6 提醒方式：提示音 1 开 / 0 关 */
+    private Integer notifySound;
+
+    /** §13 P13-6 提醒方式：系统通知 1 开 / 0 关 */
+    private Integer notifySystem;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
