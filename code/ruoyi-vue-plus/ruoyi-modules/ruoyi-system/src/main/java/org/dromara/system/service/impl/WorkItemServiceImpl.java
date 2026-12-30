@@ -38,6 +38,7 @@ public class WorkItemServiceImpl implements IWorkItemService {
     private final ProjectMapper projectMapper;
     private final IWorkLogService workLogService;
     private final MoworkUserContext userContext;
+    private final MoworkPushHelper pushHelper;
 
     /** 停滞判定阈值（天） */
     private static final int STALL_DAYS = 7;
@@ -255,6 +256,8 @@ public class WorkItemServiceImpl implements IWorkItemService {
         workItemMapper.insert(w);
         appendRecord(w.getId(), 2, "新建" + typeLabel(w.getType()), null, operatorMemberId);
         workLogService.autoRecord(operatorMemberId, LocalDate.now(), w.getId(), w.getTitle(), "新建" + typeLabel(w.getType()));
+        // 新任务/工单指派：实时通知责任人（若已绑定平台账号）
+        pushHelper.notifyAssign(w.getId(), w.getCode(), w.getTitle(), w.getAssigneeId(), operatorMemberId, w.getType() == 3);
         return w.getId();
     }
 
@@ -291,6 +294,7 @@ public class WorkItemServiceImpl implements IWorkItemService {
         if (w == null) {
             throw new ServiceException("工作项不存在：" + bo.getId());
         }
+        Long oldAssigneeId = w.getAssigneeId();
         if (bo.getTitle() != null) {
             if (StringUtils.isBlank(bo.getTitle())) {
                 throw new ServiceException("事项描述不能为空");
@@ -335,6 +339,27 @@ public class WorkItemServiceImpl implements IWorkItemService {
         }
         w.setUpdatedAt(LocalDateTime.now());
         workItemMapper.updateById(w);
+        // 责任人变更 → 通知新责任人
+        if (w.getAssigneeId() != null && !w.getAssigneeId().equals(oldAssigneeId)) {
+            pushHelper.notifyAssign(w.getId(), w.getCode(), w.getTitle(), w.getAssigneeId(), operatorMemberId, true);
+        }
+    }
+
+    /** 该工作项的通知基础接收人（责任人 + 参与人 member.id） */
+    private Set<Long> receiversOf(Long workItemId) {
+        Set<Long> out = new LinkedHashSet<>();
+        WorkItem w = workItemMapper.selectById(workItemId);
+        if (w != null && w.getAssigneeId() != null) {
+            out.add(w.getAssigneeId());
+        }
+        List<WorkItemAssignee> wa = assigneeMapper.selectList(
+            new LambdaQueryWrapper<WorkItemAssignee>().eq(WorkItemAssignee::getWorkItemId, workItemId));
+        for (WorkItemAssignee a : wa) {
+            if (a.getAssigneeId() != null) {
+                out.add(a.getAssigneeId());
+            }
+        }
+        return out;
     }
 
     @Override
@@ -430,6 +455,8 @@ public class WorkItemServiceImpl implements IWorkItemService {
         String a = StringUtils.isBlank(act) ? "处理记录" : act.trim();
         Long id = appendRecord(workItemId, 1, a, note.trim(), operatorId);
         workLogService.autoRecord(operatorId, LocalDate.now(), workItemId, w.getTitle(), a + "：" + note.trim());
+        // 评论：通知责任人 + 参与人 + note 中 @ 到的人（操作人除外）
+        pushHelper.notifyComment(workItemId, w.getCode(), w.getTitle(), note.trim(), operatorId, receiversOf(workItemId));
         return id;
     }
 
@@ -478,6 +505,9 @@ public class WorkItemServiceImpl implements IWorkItemService {
         if (recId == null) {
             throw new ServiceException("进展记录写入失败");
         }
+        // 进展：通知责任人 + 参与人（操作人除外）
+        pushHelper.notifyProgress(workItemId, w.getCode(), w.getTitle(), label,
+            StringUtils.isBlank(note) ? null : note.trim(), operatorId, receiversOf(workItemId));
     }
 
     // ==================== 状态回写 / 闭环 ====================

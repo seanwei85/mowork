@@ -37,6 +37,7 @@ public class WorkItemAssigneeServiceImpl implements IWorkItemAssigneeService {
     private final MemberMapper memberMapper;
     private final IWorkItemService workItemService;
     private final IWorkLogService workLogService;
+    private final MoworkPushHelper pushHelper;
 
     @Override
     public List<WorkItemAssigneeVo> selectByWorkItem(Long workItemId) {
@@ -94,6 +95,8 @@ public class WorkItemAssigneeServiceImpl implements IWorkItemAssigneeService {
         a.setUpdatedAt(LocalDateTime.now());
         assigneeMapper.insert(a);
         workItemService.appendRecord(bo.getWorkItemId(), 2, "新增参与人", "参与人 id=" + bo.getAssigneeId(), operatorMemberId);
+        // 新增参与人 → 通知该参与人
+        pushHelper.notifyAddAssignee(bo.getWorkItemId(), w.getCode(), w.getTitle(), bo.getAssigneeId(), operatorMemberId);
         return a.getId();
     }
 
