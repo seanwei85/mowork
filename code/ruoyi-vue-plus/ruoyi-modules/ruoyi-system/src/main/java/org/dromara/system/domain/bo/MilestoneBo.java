@@ -29,4 +29,6 @@ public class MilestoneBo implements Serializable {
     private Long workItemId;
     private Long projectId;
     private Long alarmId;
+    /** 佐证附件：ossId 逗号串（Phase10 B2 接 OSS） */
+    private String attachments;
 }

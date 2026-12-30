@@ -198,6 +198,7 @@ public class MilestoneServiceImpl implements IMilestoneService {
         m.setWorkItemId(bo.getWorkItemId());
         m.setProjectId(bo.getProjectId());
         m.setAlarmId(bo.getAlarmId());
+        m.setAttachments(normalizeAttachments(bo.getAttachments()));
         m.setCreatedBy(operatorId);
         m.setCreatedAt(LocalDateTime.now());
         m.setUpdatedAt(LocalDateTime.now());
@@ -230,6 +231,7 @@ public class MilestoneServiceImpl implements IMilestoneService {
         m.setWorkItemId(bo.getWorkItemId());
         m.setProjectId(bo.getProjectId());
         m.setAlarmId(bo.getAlarmId());
+        m.setAttachments(normalizeAttachments(bo.getAttachments()));
         m.setUpdatedAt(LocalDateTime.now());
         milestoneMapper.updateById(m);
     }
@@ -530,6 +532,34 @@ public class MilestoneServiceImpl implements IMilestoneService {
             case "important" -> 1;
             default -> 2;
         };
+    }
+
+    /**
+     * 归一化佐证附件：Phase10 B2 接 OSS，前端传 ossId 逗号串（如 "1,2,3"），
+     * 也兼容传 JSON 数组字符串（如 "[1,2,3]"）。空/空白统一返回 null。
+     */
+    private String normalizeAttachments(String raw) {
+        if (StringUtils.isBlank(raw)) {
+            return null;
+        }
+        String s = raw.trim();
+        if (s.startsWith("[")) {
+            // 已是 JSON 数组串，直接保留（过滤空白）
+            try {
+                List<Object> arr = JsonUtils.parseObject(s, List.class);
+                if (arr == null || arr.isEmpty()) {
+                    return null;
+                }
+                return s;
+            } catch (Exception e) {
+                // 非合法 JSON 就按逗号串处理
+            }
+        }
+        String joined = Arrays.stream(s.split(","))
+            .map(String::trim)
+            .filter(x -> !x.isEmpty())
+            .collect(Collectors.joining(","));
+        return joined.isEmpty() ? null : joined;
     }
 
     private void validateManual(MilestoneBo bo) {

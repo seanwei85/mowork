@@ -160,6 +160,9 @@
         <el-form-item label="内容">
           <el-input v-model="form.content" type="textarea" :rows="4" placeholder="发生了什么 + 影响 + 结果" />
         </el-form-item>
+        <el-form-item label="佐证附件">
+          <FileUpload v-model="form.attachments" :limit="5" :file-size="10" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="editVisible = false">取消</el-button>
@@ -182,6 +185,10 @@
       <div class="detail-meta mt-3">
         <span>创建：{{ detail.createdByName || '' }}</span>
         <span>{{ detail.createdAt }}</span>
+      </div>
+      <div v-if="detail.attachments" class="mt-3">
+        <div class="mb-1 text-gray-500">佐证附件</div>
+        <FileUpload v-model="detail.attachments" disabled />
       </div>
     </el-drawer>
 
@@ -250,7 +257,7 @@ const typeOptions = [
 ];
 
 const editVisible = ref(false);
-const form = reactive<any>({ id: null, eventDate: new Date().toISOString().slice(0, 10), type: 'milestone', level: 'normal', title: '', content: '' });
+const form = reactive<any>({ id: null, eventDate: new Date().toISOString().slice(0, 10), type: 'milestone', level: 'normal', title: '', content: '', attachments: '' });
 
 const detailVisible = ref(false);
 const detail = reactive<any>({});
@@ -326,12 +333,12 @@ function renderChart() {
 }
 
 function openCreate() {
-  Object.assign(form, { id: null, eventDate: new Date().toISOString().slice(0, 10), type: 'milestone', level: 'normal', title: '', content: '' });
+  Object.assign(form, { id: null, eventDate: new Date().toISOString().slice(0, 10), type: 'milestone', level: 'normal', title: '', content: '', attachments: '' });
   editVisible.value = true;
 }
 
 function openEdit(row: any) {
-  Object.assign(form, { id: row.id, eventDate: row.eventDate, type: row.type, level: row.level, title: row.title, content: row.content || '' });
+  Object.assign(form, { id: row.id, eventDate: row.eventDate, type: row.type, level: row.level, title: row.title, content: row.content || '', attachments: row.attachments || '' });
   editVisible.value = true;
 }
 
